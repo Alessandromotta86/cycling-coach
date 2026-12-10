@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="CYCLING COACH: diario e analisi degli allenamenti ciclistici.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>CYCLING COACH</title>
+</head>
+<body>
+  <header class="top">
+    <div><p class="eyebrow">IL TUO ALLENAMENTO, SOTTO CONTROLLO</p><h1>CYCLING <span>COACH</span></h1></div>
+    <div class="status" id="connectionStatus">Offline ready</div>
+  </header>
+  <main>
+    <section class="hero">
+      <div><p class="eyebrow">OBIETTIVO PRINCIPALE</p><h2>Maratona dles Dolomites 2027</h2><p>Obiettivo indicativo: <strong>sub 6 ore</strong></p></div>
+      <div class="big-number"><strong>267</strong><span>FTP · watt</span></div>
+    </section>
+    <nav class="tabs" aria-label="Sezioni">
+      <button class="tab active" data-tab="home">Riepilogo</button>
+      <button class="tab" data-tab="activities">Attività</button>
+      <button class="tab" data-tab="workouts">Workout</button>
+      <button class="tab" data-tab="settings">Impostazioni</button>
+    </nav>
+    <section id="home" class="panel active">
+      <div class="section-head"><div><p class="eyebrow">PANORAMICA</p><h2>La tua settimana</h2></div><button class="primary" id="quickAdd">+ Registra</button></div>
+      <div class="metrics">
+        <article class="metric"><span>Chilometri</span><strong id="weekKm">0</strong><small>questa settimana</small></article>
+        <article class="metric"><span>Ore in sella</span><strong id="weekHours">0,0</strong><small>questa settimana</small></article>
+        <article class="metric"><span>Dislivello</span><strong id="weekClimb">0</strong><small>metri D+</small></article>
+      </div>
+      <div class="card"><div class="section-head"><div><p class="eyebrow">ULTIME USCITE</p><h3>Attività recenti</h3></div><button class="text-btn" data-goto="activities">Vedi tutte</button></div><div id="recentActivities" class="empty">Ancora nessuna attività. Registra un'uscita o importa un file.</div></div>
+      <div class="card"><p class="eyebrow">ZONE DI POTENZA</p><h3>Calcolate su FTP 267 W</h3><div class="zones">
+        <div><span>Z1 · Recupero</span><b>0–147 W</b></div><div><span>Z2 · Resistenza</span><b>148–200 W</b></div><div><span>Z3 · Tempo</span><b>201–240 W</b></div><div><span>Z4 · Soglia</span><b>241–280 W</b></div><div><span>Z5 · VO₂max</span><b>281–320 W</b></div><div><span>Z6 · Anaerobica</span><b>321–400 W</b></div>
+      </div></div>
+      <p class="note">I dati sono salvati in questo browser sul dispositivo. Non sono ancora sincronizzati con Garmin Connect o Zwift.</p>
+    </section>
+    <section id="activities" class="panel">
+      <div class="section-head"><div><p class="eyebrow">DIARIO</p><h2>Le tue attività</h2></div><button class="primary" id="addActivity">+ Registra</button></div>
+      <div class="card"><h3>Importa un'attività</h3><p class="muted">Puoi importare file GPX o TCX esportati da Garmin Connect o Zwift. Il formato FIT non è ancora supportato in questa versione.</p><label class="file-button">Scegli file GPX / TCX<input id="activityFile" type="file" accept=".gpx,.tcx,application/gpx+xml,application/vnd.garmin.tcx+xml"></label><p id="importMessage" class="small muted"></p></div>
+      <div id="activityList" class="activity-list"></div>
+    </section>
+    <section id="workouts" class="panel">
+      <div class="section-head"><div><p class="eyebrow">ALLENAMENTI STRUTTURATI</p><h2>Workout per Zwift</h2></div></div>
+      <div class="card workout"><div><p class="eyebrow">SWEET SPOT</p><h3>3 × 10 minuti</h3><p>240–251 W · circa 60 minuti</p></div><button class="primary export" data-workout="sweetspot">Esporta .ZWO</button></div>
+      <div class="card workout"><div><p class="eyebrow">VO₂MAX</p><h3>4 × 4 minuti</h3><p>285–300 W · circa 60 minuti</p></div><button class="primary export" data-workout="vo2">Esporta .ZWO</button></div>
+      <p class="note">I file .ZWO sono workout strutturati da copiare nella cartella dei workout Zwift. Le potenze sono espresse come percentuale della FTP impostata nel file (267 W).</p>
+    </section>
+    <section id="settings" class="panel">
+      <div class="section-head"><div><p class="eyebrow">PROFILO ATLETA</p><h2>Impostazioni</h2></div></div>
+      <form id="settingsForm" class="card form-grid">
+        <label>FTP (W)<input type="number" id="ftpInput" min="50" max="600" value="267" required></label>
+        <label>Peso (kg)<input type="number" id="weightInput" min="30" max="200" value="69" step="0.1"></label>
+        <label>Obiettivo gara (ore)<input type="number" id="goalInput" min="1" max="20" value="6" step="0.25"></label>
+        <button class="primary" type="submit">Salva impostazioni</button>
+      </form>
+      <div class="card"><h3>Connessioni</h3><p><strong>Garmin Edge:</strong> importazione manuale GPX/TCX disponibile. Collegamento diretto Garmin Personal API da configurare in un ambiente privato: non inserire la chiave in questa app o nel repository.</p><p><strong>Zwift:</strong> esportazione workout .ZWO disponibile. Sincronizzazione automatica non ancora attiva.</p><p><strong>Strava:</strong> non previsto.</p></div>
+      <div class="card"><h3>Dati e privacy</h3><p class="muted">Le attività restano nel local storage di questo browser. Se cancelli i dati del browser o cambi dispositivo, potresti perderle. Usa l'esportazione backup per conservarne una copia.</p><button class="secondary" id="backupExport">Esporta backup JSON</button> <label class="file-button secondary">Ripristina backup<input id="backupImport" type="file" accept=".json,application/json"></label></div>
+    </section>
+  </main>
+  <dialog id="activityDialog">
+    <form method="dialog" id="activityForm">
+      <div class="section-head"><h2>Registra attività</h2><button class="icon-btn" value="cancel" aria-label="Chiudi">✕</button></div>
+      <label>Data<input id="date" type="date" required></label>
+      <label>Nome attività<input id="name" type="text" placeholder="Es. Uscita sulle Dolomiti" required></label>
+      <div class="two"><label>Distanza (km)<input id="distance" type="number" min="0" step="0.1" required></label><label>Durata (minuti)<input id="duration" type="number" min="0" step="1" required></label></div>
+      <div class="two"><label>Dislivello (m)<input id="climb" type="number" min="0" step="1" value="0"></label><label>Potenza media (W)<input id="power" type="number" min="0" step="1"></label></div>
+      <label>Note<textarea id="notes" rows="2" placeholder="Sensazioni, percorso, alimentazione…"></textarea></label>
+      <button class="primary full" id="saveActivity" value="default">Salva attività</button>
+    </form>
+  </dialog>
+  <footer>CYCLING COACH · Versione iniziale privata</footer>
+  <script src="./app.js"></script>
+</body>
+</html>
