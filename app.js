@@ -269,12 +269,28 @@ q("#garmin-sync").addEventListener("click", async () => {
   const button = q("#garmin-sync");
   button.disabled = true;
   setSyncMessage("Collegamento a Garmin in corso…");
+
   try {
     const { data, error } = await db.functions.invoke("garmin-sync", { body: {} });
-    if (error) throw error;
-    if (!data?.ok) throw new Error(data?.message || "Risposta Garmin non valida");
+
+    if (error) {
+      let details = "";
+      try {
+        details = await error.context?.text();
+      } catch (_) {}
+
+      throw new Error(
+        details || error.message || "Errore durante la sincronizzazione"
+      );
+    }
+
+    if (!data?.ok) {
+      throw new Error(data?.message || "Risposta Garmin non valida");
+    }
+
     await loadActivities();
     setSyncMessage(`Sincronizzazione completata: ${data.fetched ?? 0} attività lette, ${data.saved ?? 0} nuove o aggiornate.`);
+
   } catch (error) {
     setSyncMessage("Sincronizzazione non riuscita: " + (error.message || "errore sconosciuto"));
   } finally {
