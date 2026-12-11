@@ -1,5 +1,5 @@
 // CONFIGURAZIONE: inserisci qui Project URL e Publishable key di Supabase.
-const SUPABASE_URL = "https://rdjjlnsodfitzfoxmifg.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://rdjjlnsodfitzfoxmifg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_6baqHcACoElrRniWkkqiQA_ge0tSfAW";
 
 const LOCAL_KEY = "cycling-coach-activities-v1";
