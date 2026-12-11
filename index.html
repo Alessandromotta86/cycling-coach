@@ -1,12 +1,106 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#142d27"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon.svg"><link rel="stylesheet" href="./style.css"><title>CYCLING COACH</title></head><body>
-<header><div><small>IL TUO DIARIO DI ALLENAMENTO</small><h1>CYCLING COACH</h1></div><span>Maratona 2027 · obiettivo sub 6h</span></header>
-<nav><button class="tab active" data-tab="home">Panoramica</button><button class="tab" data-tab="plan">Scheda allenamenti</button><button class="tab" data-tab="diary">Diario attività</button></nav><main>
-<section id="home" class="view active"><div class="hero"><div><small>OBIETTIVO PRINCIPALE</small><h2>Maratona dles Dolomites 2027</h2><p>138 km · 4.230 m D+ · obiettivo indicativo: <b>sub 6 ore</b></p></div><div class="ftp"><b>267</b><small>FTP · watt</small></div></div><div class="stats"><article>Uscite<strong id="count">0</strong></article><article>Chilometri<strong id="km">0</strong></article><article>Ore<strong id="hours">0</strong></article><article>Dislivello<strong id="climb">0 m</strong></article></div><section class="panel"><h2>La settimana tipo</h2><p>Due sedute mirate sui rulli e un'uscita lunga nel weekend.</p><button class="primary" data-goto="plan">Apri la scheda allenamenti</button></section></section>
-<section id="plan" class="view"><div class="hero"><div><small>PROGRAMMA SETTIMANALE</small><h2>La tua scheda di allenamento</h2><p>Riferimento FTP: 267 W</p></div><div class="ftp"><b>3</b><small>sedute / settimana</small></div></div><div class="notice"><b>Nota:</b> riscaldati prima degli intervalli, rispetta il recupero e riduci il carico se sei affaticato. Ogni quarta settimana è prevista una settimana di scarico.</div>
-<div class="grid"><article class="panel"><small>MARTEDÌ · ZWIFT</small><h2>Sweet Spot 3×10′</h2><b class="green">240–251 W · 90–94% FTP</b><ul><li>Riscaldamento progressivo 10′</li><li>3×10′ a 240–251 W</li><li>5′ facili tra le ripetute</li><li>Defaticamento 10′</li></ul><p><b>Durata indicativa: 60′</b></p><a class="download" href="./workouts/sweet-spot-3x10.zwo" download>Scarica workout .ZWO</a></article>
-<article class="panel"><small>GIOVEDÌ · ZWIFT</small><h2>VO₂max 4×4′</h2><b class="green">285–300 W · 107–112% FTP</b><ul><li>Riscaldamento progressivo 15′</li><li>4×4′ a 285–300 W</li><li>4′ facili tra le ripetute</li><li>Defaticamento 10′</li></ul><p><b>Durata indicativa: 60′</b></p><p class="hint">Alterna questa seduta con lavori di soglia o endurance: non serve fare VO₂max ogni settimana.</p></article>
-<article class="panel"><small>WEEKEND · STRADA</small><h2>Uscita lunga in Z2</h2><b class="green">148–200 W · ritmo controllato</b><ul><li>4–5 ore di pedalata</li><li>Salite a ritmo regolare</li><li>Tratti Z3 solo se previsti e ben recuperato</li><li>Prova alimentazione e idratazione gara</li></ul><p><b>Volume iniziale: circa 150–200 km/settimana</b></p></article>
-<article class="panel recovery"><small>OGNI 4ª SETTIMANA</small><h2>Settimana di scarico</h2><p>Riduci il volume complessivo di circa il 30–40%, mantieni pedalate facili e limita il lavoro intenso. Riprendi la progressione solo se recuperato.</p></article></div>
-<section class="panel"><h2>Zone di potenza · FTP 267 W</h2><div class="zones"><div><b>Z1</b>0–147 W · recupero</div><div><b>Z2</b>148–200 W · endurance</div><div><b>Z3</b>201–240 W · tempo</div><div><b>Z4</b>241–280 W · soglia</div><div><b>Z5</b>281–320 W · VO₂max</div><div><b>Z6</b>321–400 W · anaerobico</div></div></section></section>
-<section id="diary" class="view"><section class="panel"><small>REGISTRAZIONE</small><h2>Aggiungi un'uscita</h2><form id="activity-form"><label>Data<input name="date" type="date" required></label><label>Tipo<select name="type"><option>Strada</option><option>Zwift</option><option>Rulli</option><option>Altro</option></select></label><label>Chilometri<input name="km" type="number" min="0" step=".1" required></label><label>Durata (minuti)<input name="minutes" type="number" min="1" required></label><label>Dislivello (m)<input name="climb" type="number" min="0"></label><label>Potenza media (W)<input name="power" type="number" min="0"></label><label class="wide">Note<textarea name="notes" rows="2"></textarea></label><button class="primary wide">Salva allenamento</button></form></section><section class="panel"><div class="row"><h2>Le tue attività</h2><label class="upload">Importa GPX / TCX<input id="file-import" type="file" accept=".gpx,.tcx"></label></div><p class="hint">Dati salvati in questo browser. Importazione GPX/TCX di base.</p><div id="activities"><p class="hint">Ancora nessuna attività registrata.</p></div></section></section>
-<section class="panel"><h2>Workout per Zwift</h2><a class="download" href="./workouts/sweet-spot-3x10.zwo" download>Scarica Sweet Spot 3×10 (.ZWO)</a><p class="hint">La sincronizzazione automatica Garmin Connect/Zwift non è attiva. I dati restano nel browser di questo dispositivo.</p></section></main><footer>CYCLING COACH · Versione 2 · Dati conservati localmente</footer><script src="./app.js"></script></body></html>
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#142d27">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <title>CYCLING COACH</title>
+</head>
+<body>
+<header>
+  <div><small>IL TUO DIARIO DI ALLENAMENTO</small><h1>CYCLING COACH</h1></div>
+  <span>Maratona 2027 · obiettivo sub 6h</span>
+</header>
+
+<section id="auth-panel" class="auth-panel">
+  <div class="panel auth-card">
+    <small>ACCESSO PERSONALE</small>
+    <h2>Entra nel tuo diario</h2>
+    <p class="hint">Accedi con l'utente che hai già creato in Supabase. Le attività saranno condivise tra i tuoi dispositivi.</p>
+    <form id="login-form">
+      <label class="wide">Email<input name="email" type="email" autocomplete="username" required></label>
+      <label class="wide">Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary wide" type="submit">Accedi</button>
+    </form>
+    <p id="auth-message" class="hint" role="status"></p>
+  </div>
+</section>
+
+<div id="app-shell" hidden>
+  <div class="account-bar">
+    <span id="account-email"></span>
+    <button id="logout-button" class="secondary" type="button">Esci</button>
+  </div>
+  <nav>
+    <button class="tab active" data-tab="home">Panoramica</button>
+    <button class="tab" data-tab="plan">Scheda allenamenti</button>
+    <button class="tab" data-tab="diary">Diario attività</button>
+  </nav>
+  <main>
+    <section id="home" class="view active">
+      <div class="hero">
+        <div><small>OBIETTIVO PRINCIPALE</small><h2>Maratona dles Dolomites 2027</h2><p>138 km · 4.230 m D+ · obiettivo indicativo: <b>sub 6 ore</b></p></div>
+        <div class="ftp"><b>267</b><small>FTP · watt</small></div>
+      </div>
+      <div class="stats">
+        <article>Uscite<strong id="count">0</strong></article>
+        <article>Chilometri<strong id="km">0</strong></article>
+        <article>Ore<strong id="hours">0</strong></article>
+        <article>Dislivello<strong id="climb">0 m</strong></article>
+      </div>
+      <section class="panel"><h2>La settimana tipo</h2><p>Due sedute mirate sui rulli e un'uscita lunga nel weekend.</p><button class="primary" data-goto="plan">Apri la scheda allenamenti</button></section>
+    </section>
+
+    <section id="plan" class="view">
+      <div class="hero"><div><small>PROGRAMMA SETTIMANALE</small><h2>La tua scheda di allenamento</h2><p>Riferimento FTP: 267 W</p></div><div class="ftp"><b>3</b><small>sedute / settimana</small></div></div>
+      <div class="notice"><b>Nota:</b> riscaldati prima degli intervalli, rispetta il recupero e riduci il carico se sei affaticato. Ogni quarta settimana è prevista una settimana di scarico.</div>
+      <div class="grid">
+        <article class="panel"><small>MARTEDÌ · ZWIFT</small><h2>Sweet Spot 3×10′</h2><b class="green">240–251 W · 90–94% FTP</b><ul><li>Riscaldamento progressivo 10′</li><li>3×10′ a 240–251 W</li><li>5′ facili tra le ripetute</li><li>Defaticamento 10′</li></ul><p><b>Durata indicativa: 60′</b></p><a class="download" href="./workouts/sweet-spot-3x10.zwo" download>Scarica workout .ZWO</a></article>
+        <article class="panel"><small>GIOVEDÌ · ZWIFT</small><h2>VO₂max 4×4′</h2><b class="green">285–300 W · 107–112% FTP</b><ul><li>Riscaldamento progressivo 15′</li><li>4×4′ a 285–300 W</li><li>4′ facili tra le ripetute</li><li>Defaticamento 10′</li></ul><p><b>Durata indicativa: 60′</b></p><p class="hint">Alterna questa seduta con lavori di soglia o endurance: non serve fare VO₂max ogni settimana.</p></article>
+        <article class="panel"><small>WEEKEND · STRADA</small><h2>Uscita lunga in Z2</h2><b class="green">148–200 W · ritmo controllato</b><ul><li>4–5 ore di pedalata</li><li>Salite a ritmo regolare</li><li>Tratti Z3 solo se previsti e ben recuperato</li><li>Prova alimentazione e idratazione gara</li></ul><p><b>Volume iniziale: circa 150–200 km/settimana</b></p></article>
+        <article class="panel recovery"><small>OGNI 4ª SETTIMANA</small><h2>Settimana di scarico</h2><p>Riduci il volume complessivo di circa il 30–40%, mantieni pedalate facili e limita il lavoro intenso. Riprendi la progressione solo se recuperato.</p></article>
+      </div>
+      <section class="panel"><h2>Zone di potenza · FTP 267 W</h2><div class="zones"><div><b>Z1</b>0–147 W · recupero</div><div><b>Z2</b>148–200 W · endurance</div><div><b>Z3</b>201–240 W · tempo</div><div><b>Z4</b>241–280 W · soglia</div><div><b>Z5</b>281–320 W · VO₂max</div><div><b>Z6</b>321–400 W · anaerobico</div></div></section>
+    </section>
+
+    <section id="diary" class="view">
+      <section class="panel">
+        <small>REGISTRAZIONE</small><h2>Aggiungi un'uscita</h2>
+        <form id="activity-form">
+          <label>Data<input name="date" type="date" required></label>
+          <label>Tipo<select name="type"><option>Strada</option><option>Zwift</option><option>Rulli</option><option>Altro</option></select></label>
+          <label>Chilometri<input name="km" type="number" min="0" step=".1" required></label>
+          <label>Durata (minuti)<input name="minutes" type="number" min="1" required></label>
+          <label>Dislivello (m)<input name="climb" type="number" min="0"></label>
+          <label>Potenza media (W)<input name="power" type="number" min="0"></label>
+          <label class="wide">Note<textarea name="notes" rows="2"></textarea></label>
+          <button class="primary wide" type="submit">Salva allenamento</button>
+        </form>
+      </section>
+      <section class="panel">
+        <div class="row"><h2>Le tue attività</h2><label class="upload">Importa GPX / TCX<input id="file-import" type="file" accept=".gpx,.tcx"></label></div>
+        <div class="sync-row">
+          <button id="garmin-sync" class="primary" type="button">Sincronizza Garmin</button>
+          <span id="sync-message" class="hint" role="status">Le attività Garmin verranno aggiunte al diario quando premi il pulsante.</span>
+        </div>
+        <p class="hint">Diario condiviso tramite Supabase. Le attività Garmin già importate non vengono duplicate.</p>
+        <div id="activities"><p class="hint">Caricamento attività…</p></div>
+      </section>
+    </section>
+
+    <section class="panel">
+      <h2>Workout per Zwift</h2>
+      <a class="download" href="./workouts/sweet-spot-3x10.zwo" download>Scarica Sweet Spot 3×10 (.ZWO)</a>
+      <p class="hint">L'importazione Garmin si avvia manualmente dal pulsante nel Diario attività.</p>
+    </section>
+  </main>
+  <footer>CYCLING COACH · Diario sincronizzato con Supabase</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./app.js"></script>
+</body>
+</html>
