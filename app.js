@@ -246,7 +246,16 @@ q("#file-import").addEventListener("change", async (event) => {
       raw_data: { source: "file", notes: file.name }
     };
     const { error } = await db.from("activities").insert(row);
-    if (error) throw error;
+    if (error) {
+  let detail = error.message || "Errore sconosciuto";
+  if (error.context) {
+    try {
+      const response = await error.context.json();
+      detail += " - " + JSON.stringify(response);
+    } catch {}
+  }
+  throw new Error(detail);
+}
     await loadActivities();
     alert("Attività importata. Verifica i dati.");
   } catch (error) {
