@@ -133,7 +133,8 @@
           <div class="coach-result-head"><div><small>PROPOSTA PER QUESTA SETTIMANA</small><h3 id="coach-status">In attesa del check-in</h3></div><span id="coach-status-tag" class="coach-tag">DA VALUTARE</span></div>
           <p id="coach-reason" class="hint">Salva il check-in per ricevere una proposta basata su recupero e attività recenti.</p>
           <div id="coach-plan" class="coach-plan"><p class="hint">La proposta comparirà qui.</p></div>
-          <p id="coach-data-note" class="hint"></p>
+            <p id="coach-data-note" class="hint"></p>
+          <div class="coach-history" id="coach-history-note">Lo storico dei check-in verrà conservato nel tuo account.</div>
         </div>
       </section>
       <div class="grid progress-bottom">
@@ -187,6 +188,15 @@
           <span id="sync-message" class="hint" role="status">Le attività Garmin verranno aggiunte al diario quando premi il pulsante.</span>
         </div>
         <p class="hint">Puoi selezionare più file FIT, GPX o TCX insieme. Le attività vengono salvate su Supabase; i file già presenti o le uscite Garmin identiche vengono saltati. Il monitoraggio della preparazione considera le attività dal 1 dicembre 2026; lo storico precedente resta conservato ma non entra nelle statistiche.</p>
+        <section class="data-tools panel-subtle">
+          <h3>Protezione e controllo dei dati</h3>
+          <p id="data-quality-summary" class="hint">Controllo dei dati in caricamento…</p>
+          <div class="backup-actions">
+            <button id="backup-export" type="button">Esporta backup completo</button>
+            <label class="upload">Ripristina da backup<input id="backup-import" type="file" accept=".json,application/json"></label>
+          </div>
+          <p class="hint">Il backup contiene attività e impostazioni del profilo. Conservalo in un luogo privato. Il ripristino aggiunge le attività mancanti e non sovrascrive quelle già presenti.</p>
+        </section>
         <div id="activities"><p class="hint">Caricamento attività…</p></div>
       </section>
     </section>

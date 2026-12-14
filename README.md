@@ -1,1 +1,3 @@
 # CYCLING COACH v2\n\nAggiornamento con scheda settimanale dedicata, panoramica e diario attività.\n\nCarica tutti i file e le cartelle nella root del repository GitHub, sovrascrivendo i file omonimi; poi fai Commit changes. Mantieni `icons` e `workouts`.\n\nLa scheda comprende martedì Sweet Spot, giovedì VO2max alternato, weekend lungo e scarico ogni quarta settimana. Il diario usa localStorage. Non sono presenti sincronizzazione automatica Garmin/Zwift né backend cloud.
+## Affidabilità dati e coach adattivo avanzato
+Vedi `ISTRUZIONI_AFFIDABILITA_COACH.txt` per backup JSON, controllo qualità del diario, lettura paginata delle attività e logica prudenziale del coach.

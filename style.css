@@ -151,3 +151,12 @@ footer{text-align:center;color:#647a80;font-size:11px;padding:24px}
 .coach-session p{margin:0;color:#c2d0d0;font-size:12px;line-height:1.55}
 #coach-data-note{border-top:1px solid #293e44;padding-top:10px;margin-bottom:0}
 @media(max-width:680px){.coach-form,.coach-plan{grid-template-columns:1fr}.coach-check{grid-column:auto}.coach-result-head{align-items:flex-start;flex-direction:column}}
+
+
+/* Affidabilità dati e backup */
+.data-tools{margin:16px 0;padding:14px;border:1px solid #35514e;border-radius:12px;background:#142329}
+.data-tools h3{margin:0 0 8px;font-size:1rem}
+.backup-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.backup-actions button,.backup-actions .upload{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 14px;border:1px solid #46616a;border-radius:9px;background:#20343b;color:var(--text);font-weight:700;cursor:pointer}
+.backup-actions input[type=file]{max-width:180px;font-size:11px}
+.coach-history{margin-top:10px;padding-top:10px;border-top:1px solid #293e44;color:#9eb0b3;font-size:12px;line-height:1.5}

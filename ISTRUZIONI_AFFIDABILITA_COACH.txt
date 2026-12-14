@@ -1,0 +1,48 @@
+CYCLING COACH – AFFIDABILITÀ DATI E COACH ADATTIVO AVANZATO
+
+COSA AGGIUNGE
+1) Backup completo in formato JSON:
+   - esporta tutte le attività del tuo account, compresi i dati originali disponibili;
+   - esporta FTP, storico FTP e check-in del coach;
+   - ripristina attività mancanti senza sovrascrivere quelle già presenti;
+   - ripristina anche le impostazioni FTP e lo storico check-in contenuti nel backup.
+   Conserva il file di backup in un luogo privato e sicuro.
+
+2) Controllo qualità del diario:
+   - conteggio delle attività;
+   - segnalazione di dati incompleti;
+   - conteggio delle attività senza potenza media;
+   - indicazione di possibili duplicati da verificare.
+   Il controllo non elimina e non modifica automaticamente nessuna attività.
+
+3) Caricamento completo dello storico:
+   - il diario e il backup leggono le attività a pagine, evitando il limite di 1.000 righe per singola richiesta.
+
+4) Coach adattivo avanzato:
+   - analizza ultimi 7 e 28 giorni;
+   - confronta il volume recente con la media delle tre settimane precedenti;
+   - confronta il carico stimato solo quando ci sono abbastanza attività con potenza;
+   - conserva fino a 26 check-in nel profilo;
+   - motiva la proposta e privilegia continuità o scarico, senza aumenti automatici.
+
+LIMITI IMPORTANTI
+- Il carico calcolato dalla potenza media è solo indicativo: non è TSS e non usa potenza normalizzata (NP), HRV o dati medici.
+- Se mancano dati o lo storico è breve, il coach segnala prudenza e non propone aumenti automatici.
+- Il coach non modifica automaticamente gli allenamenti Zwift.
+- Il controllo dei possibili duplicati è un avviso: non cancella attività.
+- Il backup deve essere creato periodicamente e conservato fuori dal telefono/PC.
+
+INSTALLAZIONE
+1. Apri il repository GitHub cycling-coach.
+2. Add file > Upload files.
+3. Estrai questo ZIP e apri la cartella cycling-coach-main.
+4. Carica tutti i file e le cartelle al suo interno nella root del repository, sovrascrivendo i file omonimi.
+5. Commit direttamente su main.
+6. Attendi il completamento verde di Pages build and deployment.
+7. Apri il sito sul PC e premi CTRL+F5.
+8. Su iPhone, apri prima il sito da Safari, attendi il caricamento, poi chiudi e riapri l'app dalla schermata Home.
+
+NON MODIFICARE
+- Non modificare la Edge Function Garmin.
+- Non modificare Secrets o chiavi Supabase.
+- Non eseguire SQL e non cancellare righe dal database.

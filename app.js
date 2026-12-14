@@ -7,6 +7,7 @@ const TRAINING_START_DATE = "2026-12-01"; // Inizio monitoraggio preparazione Ma
 let currentFTP = 267;
 let ftpHistory = [];
 let coachCheckin = null;
+let coachCheckinHistory = [];
 const RIDER_WEIGHT_KG = 69;
 const q = (selector) => document.querySelector(selector);
 const authPanel = q("#auth-panel");
@@ -254,21 +255,50 @@ function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 function getAdaptiveMetrics() {
-  const today = new Date();
-  const todayKey = dateKey(today);
-  const startKey = dateKey(localDateOffset(6));
-  const previousStartKey = dateKey(localDateOffset(13));
-  const recent = activities.filter(x => x.date && x.date >= startKey && x.date <= todayKey);
-  const previous = activities.filter(x => x.date && x.date >= previousStartKey && x.date < startKey);
+  const todayKey = dateKey(new Date());
+  const recentStart = dateKey(localDateOffset(6));
+  const previousStart = dateKey(localDateOffset(13));
+  const baselineStart = dateKey(localDateOffset(27));
+  const inRange = (x, start, end) => x.date && x.date >= start && x.date <= end;
+  const recent = activities.filter(x => inRange(x, recentStart, todayKey));
+  const previous = activities.filter(x => inRange(x, previousStart, dateKey(localDateOffset(7))));
+  const baseline21 = activities.filter(x => inRange(x, baselineStart, dateKey(localDateOffset(7))));
+  const last28 = activities.filter(x => inRange(x, baselineStart, todayKey));
   const sum = (list, key) => list.reduce((total, x) => total + (Number(x[key]) || 0), 0);
+  const estimatedLoad = list => list.reduce((total, x) => {
+    const power = Number(x.power) || 0;
+    const minutes = Number(x.minutes) || 0;
+    if (power <= 0 || minutes <= 0 || currentFTP <= 0) return total;
+    const intensity = power / currentFTP;
+    return total + (minutes / 60) * intensity * intensity * 100;
+  }, 0);
+  const recentLoadCount = recent.filter(x => Number(x.power) > 0 && Number(x.minutes) > 0).length;
+  const baselineLoadCount = baseline21.filter(x => Number(x.power) > 0 && Number(x.minutes) > 0).length;
+  const baselineWeeklyHours = sum(baseline21, "minutes") / 60 / 3;
+  const recentHours = sum(recent, "minutes") / 60;
+  const volumeRatio = baselineWeeklyHours >= 1 ? recentHours / baselineWeeklyHours : null;
+  const recentLoad = estimatedLoad(recent);
+  const baselineWeeklyLoad = estimatedLoad(baseline21) / 3;
+  const loadRatio = baselineWeeklyLoad >= 10 && recentLoadCount >= 2 && baselineLoadCount >= 3
+    ? recentLoad / baselineWeeklyLoad : null;
   return {
     recentCount: recent.length,
-    recentHours: sum(recent, "minutes") / 60,
+    recentHours,
     recentKm: sum(recent, "km"),
     recentClimb: sum(recent, "climb"),
     previousCount: previous.length,
     previousHours: sum(previous, "minutes") / 60,
-    powerCount: recent.filter(x => Number(x.power) > 0).length
+    recentPowerCount: recentLoadCount,
+    baselinePowerCount: baselineLoadCount,
+    last28Count: last28.length,
+    last28Hours: sum(last28, "minutes") / 60,
+    last28Km: sum(last28, "km"),
+    last28Climb: sum(last28, "climb"),
+    recentLoad,
+    baselineWeeklyLoad,
+    loadRatio,
+    volumeRatio,
+    dataCoverage: recent.length ? recentLoadCount / recent.length : 0
   };
 }
 function makeAdaptivePlan(checkin) {
@@ -279,39 +309,48 @@ function makeAdaptivePlan(checkin) {
   const soreness = Number(checkin?.soreness || 3);
   let level = "maintain";
   let title = "Settimana di continuità";
-  let reason = "Le sensazioni non indicano un bisogno evidente di scarico. Manteniamo il programma senza aumentare il carico in modo automatico.";
+  let reason = "Le sensazioni e i dati disponibili non indicano un bisogno evidente di scarico. Manteniamo il programma senza aumentare automaticamente il carico.";
   let sessions = [
-    ["Martedì · Zwift · 60′", "Sweet Spot 3×10′ a 90–94% FTP, solo se le gambe sono buone; recupero facile tra le ripetute."],
-    ["Giovedì · Zwift · 50–60′", "Endurance Z2 con 2×8′ a tempo controllato. Evita il VO₂max se non hai recuperato completamente."],
-    ["Weekend · 3–4 ore", "Uscita Z2 regolare, preferibilmente con salita gestita. Alimentazione 60–80 g carboidrati/ora secondo tolleranza."]
+    ["Martedì · Zwift · 60′", "Sweet Spot 3×10′ a 90–94% FTP, solo se ti senti recuperato; recupero facile tra le ripetute."],
+    ["Giovedì · Zwift · 50–60′", "Endurance Z2 regolare. Inserisci lavoro intenso solo se recupero e sensazioni restano buoni."],
+    ["Weekend · 3–4 ore", "Uscita Z2 con salite gestite, senza inseguire record. Alimentazione 60–80 g carboidrati/ora secondo tolleranza."]
   ];
-  const volumeJump = m.previousHours >= 2 && m.recentHours > m.previousHours * 1.35;
+  const volumeJump = m.volumeRatio !== null && m.volumeRatio > 1.35;
+  const loadJump = m.loadRatio !== null && m.loadRatio > 1.30;
+  const limitedHistory = m.last28Count < 4 || m.last28Hours < 3;
   if (checkin?.pain) {
     level = "recovery"; title = "Priorità a salute e recupero";
-    reason = "Hai segnalato dolore insolito o sintomi. Sospendi gli allenamenti intensi; se i sintomi persistono, peggiorano o sono importanti, chiedi una valutazione sanitaria.";
+    reason = "Hai segnalato dolore insolito o sintomi. Evita allenamenti intensi; se i sintomi persistono, peggiorano o sono importanti, chiedi una valutazione sanitaria.";
     sessions = [
       ["Allenamenti intensi", "Non eseguire Sweet Spot, soglia o VO₂max finché dolore o malessere non sono risolti."],
       ["Attività leggera", "Riposo; solo movimento facile se ti senti bene e non aumenta i sintomi."],
-      ["Ripresa", "Riprendi gradualmente dopo il recupero, senza recuperare le sedute perse."]
+      ["Ripresa", "Riprendi gradualmente dopo il recupero, senza cercare di recuperare le sedute perse."]
     ];
-  } else if (fresh <= 2 || fatigue >= 4 || sleep <= 2 || soreness >= 4 || volumeJump) {
+  } else if (fresh <= 2 || fatigue >= 4 || sleep <= 2 || soreness >= 4 || volumeJump || loadJump) {
     level = "easy"; title = "Settimana alleggerita";
-    reason = volumeJump
-      ? `Nell'ultima settimana hai accumulato ${m.recentHours.toFixed(1)} ore contro ${m.previousHours.toFixed(1)} nella precedente. Per prudenza riduciamo intensità e volume.`
-      : "Le sensazioni segnalano recupero non ottimale. Riduciamo il carico per qualche giorno e rivalutiamo prima di riprendere il lavoro intenso.";
+    const causes = [];
+    if (fresh <= 2) causes.push("energia/freschezza bassa");
+    if (fatigue >= 4) causes.push("stanchezza elevata");
+    if (sleep <= 2) causes.push("sonno scarso");
+    if (soreness >= 4) causes.push("indolenzimento elevato");
+    if (volumeJump) causes.push(`volume recente superiore di circa ${Math.round((m.volumeRatio - 1) * 100)}% alla media delle tre settimane precedenti`);
+    if (loadJump) causes.push("carico stimato in aumento rispetto alla media delle tre settimane precedenti");
+    reason = `Riduciamo intensità e/o volume per prudenza: ${causes.join(", ")}. Rivaluta le sensazioni prima di riprendere il lavoro intenso.`;
     sessions = [
       ["Martedì · 40–50′", "Pedalata facile in Z1–Z2, senza intervalli."],
       ["Giovedì · 40–50′", "Endurance molto controllata in Z2; interrompi se la stanchezza aumenta."],
       ["Weekend · 2–3 ore", "Uscita facile e accorciabile. Niente ripetute in salita o obiettivi di potenza."]
     ];
-  } else if (m.recentCount < 2) {
-    level = "caution"; title = "Prima consolidiamo la regolarità";
-    reason = "Ci sono meno di due attività registrate negli ultimi sette giorni. I dati non bastano per proporre un aumento: manteniamo sedute semplici e registra anche gli allenamenti mancanti.";
+  } else if (m.recentCount < 2 || limitedHistory) {
+    level = "caution"; title = "Dati ancora insufficienti: consolidiamo";
+    reason = `Negli ultimi 28 giorni risultano ${m.last28Count} attività per ${m.last28Hours.toFixed(1)} ore. I dati sono ancora limitati: non aumentiamo il carico sulla base di informazioni incomplete.`;
     sessions = [
       ["Martedì · 45–60′", "Endurance Z2 regolare, senza forzare."],
       ["Giovedì · 45–60′", "Sweet Spot leggero 2×8′ solo se ti senti recuperato; altrimenti Z2."],
       ["Weekend · 2–3 ore", "Uscita Z2 facile, senza cercare un incremento di distanza o dislivello."]
     ];
+  } else {
+    reason = "Le sensazioni sono discrete e il volume recente non mostra un aumento marcato rispetto alla media delle tre settimane precedenti. Manteniamo il carico: nessun incremento automatico.";
   }
   return { level, title, reason, sessions, metrics: m };
 }
@@ -346,7 +385,15 @@ function renderAdaptiveCoach() {
     });
   }
   const m = result.metrics;
-  q("#coach-data-note").textContent = `Dati ultimi 7 giorni: ${m.recentCount} attività · ${m.recentHours.toFixed(1)} ore · ${m.recentKm.toFixed(1)} km · ${m.recentClimb.toFixed(0)} m D+. Potenza disponibile in ${m.powerCount} attività. ${m.powerCount ? "La potenza media non equivale alla potenza normalizzata." : "Senza dati di potenza la valutazione del carico è meno precisa."}`;
+  const ratioText = m.loadRatio !== null ? ` · carico stimato ${Math.round(m.recentLoad)} vs ${Math.round(m.baselineWeeklyLoad)} punti/settimana di media precedente` : " · confronto del carico di potenza non disponibile (dati insufficienti)";
+  const volumeText = m.volumeRatio !== null ? ` · volume ${m.volumeRatio.toFixed(2)}× rispetto alla media delle 3 settimane precedenti` : " · storico di volume insufficiente per un confronto";
+  const lastCheck = coachCheckin?.date ? ` Check-in registrato il ${coachCheckin.date}.` : "";
+  q("#coach-data-note").textContent = `Ultimi 7 giorni: ${m.recentCount} attività · ${m.recentHours.toFixed(1)} ore · ${m.recentKm.toFixed(1)} km · ${m.recentClimb.toFixed(0)} m D+. Ultimi 28 giorni: ${m.last28Count} attività · ${m.last28Hours.toFixed(1)} ore · ${m.last28Km.toFixed(1)} km. Potenza disponibile in ${m.recentPowerCount}/${m.recentCount} attività${volumeText}${ratioText}. La stima usa potenza media, non NP/TSS, quindi non è un carico fisiologico ufficiale.${lastCheck}`;
+  const historyNote = q("#coach-history-note");
+  if (historyNote) {
+    const history = coachCheckinHistory.slice(0, 4).map(item => item.date).filter(Boolean);
+    historyNote.textContent = history.length ? `Ultimi check-in salvati: ${history.join(" · ")}. Sono conservati fino a 26 registrazioni nel profilo.` : "Lo storico dei check-in verrà conservato nel tuo account quando li registri.";
+  }
 }
 q("#coach-checkin-form")?.addEventListener("submit", async event => {
   event.preventDefault();
@@ -364,9 +411,11 @@ q("#coach-checkin-form")?.addEventListener("submit", async event => {
   button.disabled = true; message.textContent = "Salvataggio del check-in…";
   try {
     if (!db || !activeUserId) throw new Error("Accedi prima al tuo account.");
-    const { error } = await db.auth.updateUser({ data: { cycling_coach_checkin: next } });
+    const nextHistory = [next, ...coachCheckinHistory.filter(item => item.date !== next.date)].slice(0, 26);
+    const { error } = await db.auth.updateUser({ data: { cycling_coach_checkin: next, cycling_coach_checkin_history: nextHistory } });
     if (error) throw error;
     coachCheckin = next;
+    coachCheckinHistory = nextHistory;
     renderAdaptiveCoach();
     message.textContent = "Check-in salvato. La proposta settimanale è aggiornata sul tuo account.";
   } catch (error) {
@@ -490,15 +539,131 @@ function render() {
   });
 }
 
-async function loadActivities() {
-  const { data, error } = await db.from("activities").select("*").order("activity_date", { ascending: false });
-  if (error) {
-    setSyncMessage("Errore nel caricamento del diario: " + error.message);
-    return;
+async function fetchAllActivityRows() {
+  const pageSize = 1000;
+  const allRows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await db.from("activities").select("*")
+      .order("activity_date", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const page = data || [];
+    allRows.push(...page);
+    if (page.length < pageSize) break;
   }
-  activities = (data || []).map(rowToActivity);
-  render();
+  return allRows;
 }
+async function loadActivities() {
+  try {
+    const data = await fetchAllActivityRows();
+    activities = data.map(rowToActivity);
+    render();
+    renderDataQuality();
+  } catch (error) {
+    setSyncMessage("Errore nel caricamento del diario: " + (error.message || error));
+  }
+}
+
+function renderDataQuality() {
+  const box = q("#data-quality-summary");
+  if (!box) return;
+  const rows = activities;
+  const incomplete = rows.filter(x => !x.date || !(Number(x.minutes) > 0) || !(Number(x.km) > 0)).length;
+  const withoutPower = rows.filter(x => !(Number(x.power) > 0)).length;
+  const signatures = new Map();
+  let possibleDuplicates = 0;
+  rows.forEach(x => {
+    if (!x.date || !(Number(x.km) > 0) || !(Number(x.minutes) > 0)) return;
+    const key = `${x.date}|${Math.round(Number(x.km) * 10)}|${Math.round(Number(x.minutes) / 2)}`;
+    if (signatures.has(key)) possibleDuplicates++;
+    else signatures.set(key, true);
+  });
+  box.textContent = `${rows.length} attività nel database · ${incomplete} con data/distanza/durata incomplete · ${withoutPower} senza potenza media · ${possibleDuplicates} possibili duplicati da verificare. Nessuna attività viene eliminata automaticamente.`;
+}
+async function exportBackup() {
+  if (!db || !activeUserId) throw new Error("Accedi prima al tuo account.");
+  const [{ data: userResult, error: userError }, rows] = await Promise.all([
+    db.auth.getUser(),
+    fetchAllActivityRows()
+  ]);
+  if (userError) throw userError;
+  const metadata = userResult.user?.user_metadata || {};
+  const backup = {
+    app: "CYCLING COACH",
+    format: "cycling-coach-backup-v1",
+    exported_at: new Date().toISOString(),
+    account_email: userResult.user?.email || "",
+    activities: rows || [],
+    profile: {
+      cycling_coach_ftp: metadata.cycling_coach_ftp || currentFTP,
+      cycling_coach_ftp_history: metadata.cycling_coach_ftp_history || ftpHistory,
+      cycling_coach_checkin: metadata.cycling_coach_checkin || coachCheckin,
+      cycling_coach_checkin_history: metadata.cycling_coach_checkin_history || coachCheckinHistory
+    }
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `cycling-coach-backup-${dateKey(new Date())}.json`;
+  document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+}
+async function restoreBackup(file) {
+  if (!db || !activeUserId) throw new Error("Accedi prima al tuo account.");
+  const backup = JSON.parse(await file.text());
+  if (backup?.format !== "cycling-coach-backup-v1" || !Array.isArray(backup.activities)) {
+    throw new Error("Il file non è un backup CYCLING COACH valido.");
+  }
+  if (!confirm(`Il backup contiene ${backup.activities.length} attività. Le attività già presenti non verranno sovrascritte. Le impostazioni FTP e lo storico check-in del backup sostituiranno quelli attuali, se presenti. Vuoi continuare?`)) return;
+  const rows = backup.activities.filter(row => row && row.id && row.activity_date).map(row => ({
+    ...row,
+    user_id: activeUserId
+  }));
+  let restored = 0;
+  for (let i = 0; i < rows.length; i += 100) {
+    const { error, data } = await db.from("activities").upsert(rows.slice(i, i + 100), { onConflict: "id", ignoreDuplicates: true }).select("id");
+    if (error) throw error;
+    restored += (data || []).length;
+  }
+  const profile = backup.profile || {};
+  const profileUpdate = {};
+  if (Number.isFinite(Number(profile.cycling_coach_ftp)) && Number(profile.cycling_coach_ftp) >= 50 && Number(profile.cycling_coach_ftp) <= 600) {
+    profileUpdate.cycling_coach_ftp = Number(profile.cycling_coach_ftp);
+  }
+  if (Array.isArray(profile.cycling_coach_ftp_history)) profileUpdate.cycling_coach_ftp_history = profile.cycling_coach_ftp_history;
+  if (profile.cycling_coach_checkin && typeof profile.cycling_coach_checkin === "object") profileUpdate.cycling_coach_checkin = profile.cycling_coach_checkin;
+  if (Array.isArray(profile.cycling_coach_checkin_history)) profileUpdate.cycling_coach_checkin_history = profile.cycling_coach_checkin_history;
+  if (Object.keys(profileUpdate).length) {
+    const { error } = await db.auth.updateUser({ data: profileUpdate });
+    if (error) throw error;
+    if (profileUpdate.cycling_coach_ftp) currentFTP = profileUpdate.cycling_coach_ftp;
+    if (profileUpdate.cycling_coach_ftp_history) ftpHistory = profileUpdate.cycling_coach_ftp_history;
+    if (profileUpdate.cycling_coach_checkin) coachCheckin = profileUpdate.cycling_coach_checkin;
+    if (profileUpdate.cycling_coach_checkin_history) coachCheckinHistory = profileUpdate.cycling_coach_checkin_history;
+  }
+  await loadActivities();
+  renderFTP();
+  return restored;
+}
+q("#backup-export")?.addEventListener("click", async () => {
+  const button = q("#backup-export");
+  button.disabled = true;
+  setSyncMessage("Preparazione del backup…");
+  try { await exportBackup(); setSyncMessage("Backup creato. Conserva il file in un luogo sicuro."); }
+  catch (error) { setSyncMessage("Backup non riuscito: " + (error.message || error)); }
+  finally { button.disabled = false; }
+});
+q("#backup-import")?.addEventListener("change", async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  setSyncMessage("Ripristino del backup in corso…");
+  try {
+    const restored = await restoreBackup(file);
+    if (restored !== undefined) setSyncMessage(`Ripristino completato: ${restored} attività aggiunte. Quelle già presenti sono state mantenute.`);
+  } catch (error) { setSyncMessage("Ripristino non riuscito: " + (error.message || error)); }
+  finally { event.target.value = ""; }
+});
 
 function legacyToRow(item) {
   const date = item.date ? new Date(`${item.date}T12:00:00`).toISOString() : new Date().toISOString();
@@ -545,6 +710,7 @@ async function onSignedIn(session) {
   currentFTP = Number(metadata.cycling_coach_ftp) || 267;
   ftpHistory = Array.isArray(metadata.cycling_coach_ftp_history) ? metadata.cycling_coach_ftp_history : [];
   coachCheckin = metadata.cycling_coach_checkin && typeof metadata.cycling_coach_checkin === "object" ? metadata.cycling_coach_checkin : null;
+  coachCheckinHistory = Array.isArray(metadata.cycling_coach_checkin_history) ? metadata.cycling_coach_checkin_history : [];
   renderFTP();
   await migrateLocalActivities();
   await loadActivities();

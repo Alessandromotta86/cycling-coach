@@ -1,4 +1,4 @@
-const CACHE_NAME = "cycling-coach-adaptive-v5";
+const CACHE_NAME = "cycling-coach-reliable-adaptive-v6";
 const FILES = [
   "./",
   "./index.html",
