@@ -81,12 +81,12 @@
         </form>
       </section>
       <section class="panel">
-        <div class="row"><h2>Le tue attività</h2><label class="upload">Importa GPX / TCX<input id="file-import" type="file" accept=".gpx,.tcx"></label></div>
+        <div class="row"><h2>Le tue attività</h2><label class="upload">Importa file Zwift<input id="file-import" type="file" accept=".fit,.gpx,.tcx" multiple></label></div>
         <div class="sync-row">
           <button id="garmin-sync" class="primary" type="button">Sincronizza Garmin</button>
           <span id="sync-message" class="hint" role="status">Le attività Garmin verranno aggiunte al diario quando premi il pulsante.</span>
         </div>
-        <p class="hint">Diario condiviso tramite Supabase. Le attività Garmin già importate non vengono duplicate.</p>
+        <p class="hint">Puoi selezionare più file FIT, GPX o TCX insieme. Le attività vengono salvate su Supabase; i file già presenti o le uscite Garmin identiche vengono saltati. Il monitoraggio della preparazione considera le attività dal 1 dicembre 2026; lo storico precedente resta conservato ma non entra nelle statistiche.</p>
         <div id="activities"><p class="hint">Caricamento attività…</p></div>
       </section>
     </section>

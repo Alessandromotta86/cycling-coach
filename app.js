@@ -3,6 +3,7 @@ const SUPABASE_URL = "https://rdjjlnsodfitzfoxmifg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_6baqHcACoElrRniWkkqiQA_ge0tSfAW";
 
 const LOCAL_KEY = "cycling-coach-activities-v1";
+const TRAINING_START_DATE = "2026-12-01"; // Inizio monitoraggio preparazione Maratona 2027
 const q = (selector) => document.querySelector(selector);
 const authPanel = q("#auth-panel");
 const appShell = q("#app-shell");
@@ -54,20 +55,22 @@ function rowToActivity(row) {
 }
 
 function render() {
+  // Lo storico precedente resta nel database, ma non entra nel diario/statistiche della preparazione.
+  const trackedActivities = activities.filter((item) => item.date >= TRAINING_START_DATE);
   let km = 0, minutes = 0, climb = 0;
-  activities.forEach((item) => {
+  trackedActivities.forEach((item) => {
     km += Number(item.km) || 0;
     minutes += Number(item.minutes) || 0;
     climb += Number(item.climb) || 0;
   });
-  q("#count").textContent = activities.length;
+  q("#count").textContent = trackedActivities.length;
   q("#km").textContent = km.toFixed(1);
   q("#hours").textContent = (minutes / 60).toFixed(1);
   q("#climb").textContent = climb.toLocaleString("it-IT") + " m";
 
   const box = q("#activities");
   box.replaceChildren();
-  if (!activities.length) {
+  if (!trackedActivities.length) {
     const empty = document.createElement("p");
     empty.className = "hint";
     empty.textContent = "Ancora nessuna attività registrata.";
@@ -75,7 +78,7 @@ function render() {
     return;
   }
 
-  [...activities].sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((item) => {
+  [...trackedActivities].sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((item) => {
     const el = document.createElement("div");
     el.className = "activity";
     const del = document.createElement("button");
@@ -208,59 +211,275 @@ q("#activity-form").addEventListener("submit", async (event) => {
   await loadActivities();
 });
 
-q("#file-import").addEventListener("change", async (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-  try {
-    const xml = new DOMParser().parseFromString(await file.text(), "application/xml");
-    if (xml.querySelector("parsererror")) throw new Error("XML non valido");
-    let meters = 0, seconds = 0;
-    const distances = [...xml.querySelectorAll("DistanceMeters")].map((node) => Number(node.textContent)).filter(Number.isFinite);
-    const times = [...xml.querySelectorAll("TotalTimeSeconds")].map((node) => Number(node.textContent)).filter(Number.isFinite);
-    if (distances.length) meters = Math.max(...distances);
-    if (times.length) seconds = Math.max(...times);
-    if (!meters) {
-      const points = xml.querySelectorAll("trkpt");
-      const rad = (value) => value * Math.PI / 180;
-      for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1], b = points[i];
-        const lat1 = rad(Number(a.getAttribute("lat")));
-        const lat2 = rad(Number(b.getAttribute("lat")));
-        const dLat = lat2 - lat1;
-        const dLon = rad(Number(b.getAttribute("lon")) - Number(a.getAttribute("lon")));
+function localNameValues(root, names) {
+  const wanted = new Set(names.map((name) => name.toLowerCase()));
+  return [...root.getElementsByTagName("*")]
+    .filter((node) => wanted.has(String(node.localName || node.nodeName).toLowerCase()))
+    .map((node) => Number(node.textContent))
+    .filter((value) => Number.isFinite(value));
+}
+
+function fitTimestamp(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds >= 0xffffffff) return null;
+  return new Date(Date.UTC(1989, 11, 31) + seconds * 1000);
+}
+
+function fitReadNumber(view, offset, size, baseType, littleEndian) {
+  const type = baseType & 0x1f;
+  if (size === 1) {
+    if (type === 0x01) return view.getInt8(offset);
+    if (type === 0x0a && view.getUint8(offset) === 0) return null;
+    return view.getUint8(offset);
+  }
+  if (size === 2) {
+    if (type === 0x83) return view.getInt16(offset, littleEndian);
+    return view.getUint16(offset, littleEndian);
+  }
+  if (size === 4) {
+    if (type === 0x85) return view.getInt32(offset, littleEndian);
+    if (type === 0x88) return view.getFloat32(offset, littleEndian);
+    return view.getUint32(offset, littleEndian);
+  }
+  return null;
+}
+
+async function parseFitFile(file) {
+  const buffer = await file.arrayBuffer();
+  const view = new DataView(buffer);
+  if (view.byteLength < 12 || String.fromCharCode(...new Uint8Array(buffer, 8, 4)) !== ".FIT") {
+    throw new Error("Il file non sembra un FIT valido.");
+  }
+  const headerSize = view.getUint8(0);
+  const dataSize = view.getUint32(4, true);
+  const dataEnd = Math.min(headerSize + dataSize, view.byteLength);
+  const definitions = new Map();
+  const sessions = [];
+  const records = [];
+  let offset = headerSize;
+  while (offset < dataEnd) {
+    const header = view.getUint8(offset++);
+    const compressed = (header & 0x80) !== 0;
+    const isDefinition = !compressed && (header & 0x40) !== 0;
+    const localType = compressed ? (header & 0x03) : (header & 0x0f);
+    if (isDefinition) {
+      if (offset + 5 > dataEnd) break;
+      offset += 1; // reserved
+      const architecture = view.getUint8(offset++);
+      const littleEndian = architecture === 0;
+      const globalNumber = view.getUint16(offset, littleEndian); offset += 2;
+      const fieldCount = view.getUint8(offset++);
+      const fields = [];
+      for (let i = 0; i < fieldCount; i++) {
+        if (offset + 3 > dataEnd) throw new Error("Definizione FIT incompleta.");
+        fields.push({ number: view.getUint8(offset), size: view.getUint8(offset + 1), baseType: view.getUint8(offset + 2) });
+        offset += 3;
+      }
+      const developerFields = [];
+      if ((header & 0x20) !== 0) {
+        if (offset >= dataEnd) throw new Error("Definizione FIT incompleta.");
+        const developerCount = view.getUint8(offset++);
+        for (let i = 0; i < developerCount; i++) {
+          if (offset + 3 > dataEnd) throw new Error("Definizione FIT incompleta.");
+          developerFields.push({ size: view.getUint8(offset + 1) });
+          offset += 3;
+        }
+      }
+      definitions.set(localType, { globalNumber, fields, developerFields, littleEndian });
+      continue;
+    }
+    const definition = definitions.get(localType);
+    if (!definition) throw new Error("Il file FIT contiene dati non riconosciuti.");
+    const values = {};
+    for (const field of definition.fields) {
+      if (offset + field.size > dataEnd) throw new Error("Dati FIT incompleti.");
+      const value = fitReadNumber(view, offset, field.size, field.baseType, definition.littleEndian);
+      if (value !== null && Number.isFinite(value)) values[field.number] = value;
+      offset += field.size;
+    }
+    for (const field of (definition.developerFields || [])) {
+      if (offset + field.size > dataEnd) throw new Error("Dati FIT incompleti.");
+      offset += field.size;
+    }
+    if (definition.globalNumber === 18) sessions.push(values);
+    if (definition.globalNumber === 20) records.push(values);
+  }
+
+  const session = sessions[sessions.length - 1] || {};
+  const firstRecord = records[0] || {};
+  const lastRecord = records[records.length - 1] || {};
+  const avg = (field) => {
+    const values = records.map((record) => record[field]).filter((value) => Number.isFinite(value) && value > 0);
+    return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+  };
+  const start = fitTimestamp(session[2]) || fitTimestamp(firstRecord[253]);
+  const distance = Number.isFinite(session[9]) ? session[9] / 100 : (Number(lastRecord[5]) || 0) / 100;
+  const elapsed = Number.isFinite(session[7]) ? session[7] / 1000 : (firstRecord[253] && lastRecord[253] ? lastRecord[253] - firstRecord[253] : 0);
+  let ascent = Number(session[22]) || 0;
+  if (!ascent && records.length > 1) {
+    let previous = null;
+    for (const record of records) {
+      const altitudeValue = Number.isFinite(record[78]) ? record[78] : record[2];
+      const altitude = Number.isFinite(altitudeValue) ? altitudeValue / 5 - 500 : null;
+      if (altitude !== null && previous !== null && altitude > previous) ascent += altitude - previous;
+      if (altitude !== null) previous = altitude;
+    }
+  }
+  if (!distance && !elapsed) throw new Error("Nel file FIT non ho trovato distanza o durata.");
+  return {
+    date: start || new Date(),
+    distance_m: distance,
+    duration_s: elapsed,
+    elevation_gain_m: ascent,
+    avg_hr: session[16] || avg(3),
+    max_hr: session[17] || (records.length ? Math.max(...records.map((r) => r[3] || 0)) : null),
+    avg_power: session[20] || avg(7),
+    max_power: session[21] || (records.length ? Math.max(...records.map((r) => r[7] || 0)) : null),
+    avg_cadence: session[18] || avg(4),
+    calories: session[11] || null,
+    activity_name: "Allenamento Zwift"
+  };
+}
+
+async function parseXmlActivity(file) {
+  const xml = new DOMParser().parseFromString(await file.text(), "application/xml");
+  if (xml.querySelector("parsererror")) throw new Error("Il file XML non è valido.");
+  const isTcx = /\.tcx$/i.test(file.name);
+  let meters = 0, seconds = 0, climb = 0, date = null;
+  let avgHr = null, maxHr = null, avgPower = null, avgCadence = null, calories = null;
+  if (isTcx) {
+    const laps = [...xml.getElementsByTagName("Lap")];
+    for (const lap of laps) {
+      const get = (tag) => {
+        const node = [...lap.getElementsByTagName("*")].find((item) => item.localName === tag);
+        return node ? Number(node.textContent) : 0;
+      };
+      meters += get("DistanceMeters");
+      seconds += get("TotalTimeSeconds");
+      calories += get("Calories");
+      const start = lap.getAttribute("StartTime");
+      if (!date && start) date = new Date(start);
+    }
+    if (!calories) calories = null;
+    const activityId = [...xml.getElementsByTagName("*")].find((node) => node.localName === "Id");
+    if (!date && activityId) date = new Date(activityId.textContent);
+    const trackpoints = [...xml.getElementsByTagName("*")].filter((node) => node.localName === "Trackpoint");
+    const elevations = [];
+    const hrs = [], powers = [], cadences = [];
+    for (const point of trackpoints) {
+      const descendants = [...point.getElementsByTagName("*")];
+      const valueFor = (name) => {
+        const node = descendants.find((item) => item.localName.toLowerCase() === name.toLowerCase());
+        return node ? Number(node.textContent) : null;
+      };
+      const elevation = valueFor("AltitudeMeters");
+      if (Number.isFinite(elevation)) elevations.push(elevation);
+      const hr = valueFor("Value");
+      const hrNode = descendants.find((node) => node.localName === "HeartRateBpm");
+      if (hrNode && Number.isFinite(hr)) hrs.push(hr);
+      const power = valueFor("Watts"); if (Number.isFinite(power)) powers.push(power);
+      const cadence = valueFor("Cadence"); if (Number.isFinite(cadence)) cadences.push(cadence);
+    }
+    for (let i = 1; i < elevations.length; i++) if (elevations[i] > elevations[i - 1]) climb += elevations[i] - elevations[i - 1];
+    const mean = (values) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    avgHr = mean(hrs); maxHr = hrs.length ? Math.max(...hrs) : null; avgPower = mean(powers); avgCadence = mean(cadences);
+  } else {
+    const points = [...xml.getElementsByTagName("*")].filter((node) => node.localName === "trkpt");
+    const rad = (value) => value * Math.PI / 180;
+    let previous = null;
+    const times = [], elevations = [], hrs = [], powers = [], cadences = [];
+    for (const point of points) {
+      const lat = Number(point.getAttribute("lat")), lon = Number(point.getAttribute("lon"));
+      if (Number.isFinite(lat) && Number.isFinite(lon) && previous) {
+        const lat1 = rad(previous.lat), lat2 = rad(lat), dLat = lat2 - lat1, dLon = rad(lon - previous.lon);
         const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
         meters += 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
       }
+      if (Number.isFinite(lat) && Number.isFinite(lon)) previous = { lat, lon };
+      const descendants = [...point.getElementsByTagName("*")];
+      for (const node of descendants) {
+        const tag = String(node.localName).toLowerCase(), value = Number(node.textContent);
+        if (tag === "time" && !Number.isNaN(Date.parse(node.textContent))) times.push(new Date(node.textContent));
+        if (tag === "ele" && Number.isFinite(value)) elevations.push(value);
+        if ((tag === "hr" || tag === "heartratebpm") && Number.isFinite(value)) hrs.push(value);
+        if ((tag === "power" || tag === "watts") && Number.isFinite(value)) powers.push(value);
+        if ((tag === "cad" || tag === "cadence") && Number.isFinite(value)) cadences.push(value);
+      }
     }
-    if (!meters) throw new Error("Distanza non trovata");
-    const row = {
-      user_id: activeUserId,
-      garmin_activity_id: null,
-      activity_date: new Date().toISOString(),
-      name: file.name,
-      sport: "Importata",
-      distance_m: meters,
-      duration_s: seconds,
-      elevation_gain_m: 0,
-      avg_power: null,
-      raw_data: { source: "file", notes: file.name }
-    };
-    const { error } = await db.from("activities").insert(row);
-    if (error) {
-  let detail = error.message || "Errore sconosciuto";
-  if (error.context) {
-    try {
-      const response = await error.context.json();
-      detail += " - " + JSON.stringify(response);
-    } catch {}
+    if (times.length) { date = times[0]; seconds = Math.max(0, (times[times.length - 1] - times[0]) / 1000); }
+    for (let i = 1; i < elevations.length; i++) if (elevations[i] > elevations[i - 1]) climb += elevations[i] - elevations[i - 1];
+    const mean = (values) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    avgHr = mean(hrs); maxHr = hrs.length ? Math.max(...hrs) : null; avgPower = mean(powers); avgCadence = mean(cadences);
+    const nameNode = [...xml.getElementsByTagName("*")].find((node) => node.localName === "name");
+    if (nameNode?.textContent) file.activityName = nameNode.textContent.trim();
   }
-  throw new Error(detail);
+  if (!meters) throw new Error("Distanza non trovata nel file.");
+  return {
+    date: date && !Number.isNaN(date.getTime()) ? date : new Date(),
+    distance_m: meters, duration_s: seconds, elevation_gain_m: climb,
+    avg_hr: avgHr, max_hr: maxHr, avg_power: avgPower, avg_cadence: avgCadence,
+    calories, activity_name: file.activityName || "Allenamento Zwift"
+  };
 }
+
+async function fingerprintFile(file) {
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function isAlreadyInDiary(parsed) {
+  const dateKey = parsed.date.toISOString().slice(0, 10);
+  return activities.some((existing) => {
+    if (existing.date !== dateKey) return false;
+    const sameDistance = Math.abs((Number(existing.km) * 1000) - parsed.distance_m) <= 80;
+    const sameDuration = Math.abs((Number(existing.minutes) * 60) - parsed.duration_s) <= 60;
+    return sameDistance && sameDuration;
+  });
+}
+
+q("#file-import").addEventListener("change", async (event) => {
+  const files = [...(event.target.files || [])];
+  if (!files.length) return;
+  let imported = 0, duplicates = 0, failed = [];
+  const button = q("#file-import");
+  button.disabled = true;
+  try {
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      setSyncMessage(`Lettura file ${index + 1} di ${files.length}: ${file.name}`);
+      try {
+        const isFit = /\.fit$/i.test(file.name);
+        const parsed = isFit ? await parseFitFile(file) : await parseXmlActivity(file);
+        if (isAlreadyInDiary(parsed)) { duplicates++; continue; }
+        const hash = await fingerprintFile(file);
+        const row = {
+          user_id: activeUserId,
+          garmin_activity_id: `file-${hash}`,
+          activity_date: parsed.date.toISOString(),
+          name: parsed.activity_name || `Zwift · ${file.name}`,
+          sport: "Zwift",
+          distance_m: parsed.distance_m || 0,
+          duration_s: parsed.duration_s || 0,
+          elevation_gain_m: parsed.elevation_gain_m || 0,
+          avg_hr: parsed.avg_hr || null,
+          max_hr: parsed.max_hr || null,
+          avg_power: parsed.avg_power || null,
+          max_power: parsed.max_power || null,
+          avg_cadence: parsed.avg_cadence || null,
+          calories: parsed.calories || null,
+          raw_data: { source: "zwift-file", filename: file.name, file_hash: hash, notes: `Importato da file Zwift (${file.name})` }
+        };
+        const { error } = await db.from("activities").upsert(row, { onConflict: "user_id,garmin_activity_id" });
+        if (error) throw new Error(error.message);
+        imported++;
+      } catch (error) {
+        failed.push(`${file.name}: ${error.message || "errore di lettura"}`);
+      }
+    }
     await loadActivities();
-    alert("Attività importata. Verifica i dati.");
-  } catch (error) {
-    alert("Importazione non riuscita: " + error.message);
+    const summary = `${imported} importati, ${duplicates} già presenti`;
+    setSyncMessage(failed.length ? `Importazione terminata: ${summary}. Problemi: ${failed.join(" | ")}` : `Importazione completata: ${summary}.`);
   } finally {
+    button.disabled = false;
     event.target.value = "";
   }
 });

@@ -1,0 +1,58 @@
+CYCLING COACH – MONITORAGGIO DAL 1 DICEMBRE 2026
+
+Questa versione mantiene l'importazione multipla FIT/TCX/GPX e la sincronizzazione Garmin già presenti.
+
+COSA CAMBIA NELL'APP
+- Diario e statistiche mostrano solo attività con data dal 1 dicembre 2026 in avanti.
+- Le attività precedenti non vengono cancellate da Supabase: restano conservate, ma non vengono conteggiate nel percorso di preparazione.
+- L'importazione file Zwift e il controllo dei doppioni restano disponibili.
+
+IMPORTANTE: FILTRO DELLA SINCRONIZZAZIONE GARMIN
+Per evitare che la Edge Function continui a scorrere tutte le attività storiche, va aggiunto anche un filtro nel codice già pubblicato su Supabase. Questa modifica si fa in Supabase, non in GitHub.
+
+1. Apri Supabase > Edge Functions > garmin-sync > Code.
+2. Subito dopo queste righe già presenti:
+   const maxPages = 50;
+   let start = 0;
+   let fetched = 0;
+   aggiungi:
+
+   const SYNC_FROM_DATE = "2026-12-01";
+   const activityDateKey = (activity: any): string | null => {
+     const value = activity.startTimeGMT || activity.startTimeLocal || activity.startTime || null;
+     if (!value) return null;
+     const parsed = new Date(value);
+     return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+   };
+
+3. Nel ciclo, subito dopo aver creato la variabile items (dopo il blocco Array.isArray), sostituisci:
+   fetched += items.length;
+
+   con:
+
+   const recentItems = items.filter((activity: any) => {
+     const dateKey = activityDateKey(activity);
+     return dateKey !== null && dateKey >= SYNC_FROM_DATE;
+   });
+   const pageIsOlderThanStart = items.length > 0 && items.every((activity: any) => {
+     const dateKey = activityDateKey(activity);
+     return dateKey !== null && dateKey < SYNC_FROM_DATE;
+   });
+   fetched += recentItems.length;
+
+4. Più sotto, sostituisci:
+   const rows = items
+
+   con:
+   const rows = recentItems
+
+5. In fondo al ciclo, sostituisci:
+   if (items.length < limit) break;
+
+   con:
+   if (items.length < limit || pageIsOlderThanStart) break;
+
+6. Premi Deploy. Non cambiare i Secrets, le chiavi o le policy RLS.
+
+NOTA SULLA DATA
+Il filtro usa la data ricavata da startTimeGMT (o, se manca, startTimeLocal/startTime) e la converte nella stessa data UTC che l'app usa già per visualizzare le attività. La data di inizio impostata è 2026-12-01.

@@ -1,0 +1,25 @@
+CYCLING COACH – Importazione Zwift da file
+
+Questa versione mantiene l'accesso Supabase e il pulsante di sincronizzazione Garmin presenti nel progetto ricevuto e aggiunge l'importazione multipla di file FIT, TCX e GPX.
+
+COME USARLA
+1. Apri Diario attività.
+2. Premi “Importa file Zwift”.
+3. Seleziona uno o più file .FIT, .TCX o .GPX esportati da Strava/Zwift.
+4. Attendi il messaggio di riepilogo. Le attività vengono salvate nel diario Supabase.
+
+DATI
+- FIT: legge i riepiloghi di sessione e, quando necessario, i record per distanza, durata, potenza, frequenza cardiaca, cadenza e dislivello.
+- TCX: legge distanza/durata delle lap e, quando presenti, frequenza cardiaca, potenza, cadenza e dislivello dai trackpoint.
+- GPX: calcola distanza dai punti GPS, durata dagli orari e dislivello positivo dai dati di quota; legge anche HR/cadenza/potenza se presenti nelle estensioni.
+- I file vengono identificati con un'impronta SHA-256 per evitare di importarli più volte. Vengono anche saltate attività già presenti con stessa data, distanza (entro 80 m) e durata (entro 60 s), ad esempio quando sono già arrivate da Garmin.
+
+NOTA
+L'importazione legge i dati riepilogativi dell'attività, non conserva ogni singolo campione per creare grafici di potenza/FC. La quantità di metriche disponibili dipende dal formato esportato: GPX può non contenere potenza e cadenza.
+
+PUBBLICAZIONE
+Carica i file contenuti nella cartella cycling-coach-main nella root del repository GitHub, sovrascrivendo i file omonimi, poi fai Commit changes. Non modificare i Secrets o la Edge Function Garmin già configurata in Supabase.
+
+
+MONITORAGGIO PREPARAZIONE
+Questa versione considera nel diario e nelle statistiche solo le attività dal 1 dicembre 2026. Le attività precedenti restano conservate in Supabase. Per applicare la stessa data anche alla sincronizzazione Garmin e fermare la lettura delle pagine storiche, segui ISTRUZIONI_DATA_GARMIN.txt e pubblica la Edge Function aggiornata con Deploy.
