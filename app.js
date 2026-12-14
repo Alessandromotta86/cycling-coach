@@ -54,6 +54,75 @@ function rowToActivity(row) {
   };
 }
 
+
+let progressPeriod = "week";
+function periodBuckets(items, period) {
+  const now = new Date();
+  const buckets = [];
+  if (period === "week") {
+    const monday = new Date(now);
+    monday.setHours(0,0,0,0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    for (let i = 7; i >= 0; i--) {
+      const start = new Date(monday);
+      start.setDate(start.getDate() - i * 7);
+      const end = new Date(start); end.setDate(end.getDate() + 7);
+      buckets.push({ key: start.toISOString().slice(0,10), label: `${String(start.getDate()).padStart(2,"0")}/${String(start.getMonth()+1).padStart(2,"0")}`, start, end, km:0, climb:0 });
+    }
+  } else {
+    for (let i = 5; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+      buckets.push({ key: `${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,"0")}`, label: start.toLocaleDateString("it-IT",{month:"short"}), start, end, km:0, climb:0 });
+    }
+  }
+  items.forEach(item => {
+    if (!item.date) return;
+    const d = new Date(`${item.date}T12:00:00`);
+    const b = buckets.find(x => d >= x.start && d < x.end);
+    if (b) { b.km += Number(item.km)||0; b.climb += Number(item.climb)||0; }
+  });
+  return buckets;
+}
+function drawBars(targetId, buckets, key, unit) {
+  const target = q(`#${targetId}`);
+  if (!target) return;
+  target.replaceChildren();
+  const max = Math.max(1, ...buckets.map(b => b[key]));
+  buckets.forEach(bucket => {
+    const item = document.createElement("div"); item.className = "bar-item";
+    const value = document.createElement("span"); value.className = "bar-value";
+    value.textContent = bucket[key] > 0 ? (key === "km" ? bucket[key].toFixed(0) : Math.round(bucket[key])) : "·";
+    const track = document.createElement("div"); track.className = "bar-track";
+    const fill = document.createElement("div"); fill.className = "bar-fill";
+    fill.style.height = `${bucket[key] > 0 ? Math.max(5, bucket[key] / max * 100) : 0}%`;
+    fill.title = `${bucket.label}: ${key === "km" ? bucket[key].toFixed(1) + " km" : Math.round(bucket[key]) + " m"}`;
+    track.append(fill);
+    const label = document.createElement("span"); label.className = "bar-label"; label.textContent = bucket.label;
+    item.append(value, track, label); target.append(item);
+  });
+}
+function renderProgress(items) {
+  const km = items.reduce((sum,x)=>sum+(Number(x.km)||0),0);
+  const climb = items.reduce((sum,x)=>sum+(Number(x.climb)||0),0);
+  const minutes = items.reduce((sum,x)=>sum+(Number(x.minutes)||0),0);
+  const powerValues = items.map(x=>Number(x.power)||0).filter(x=>x>0);
+  q("#progress-km").textContent = km.toFixed(1);
+  q("#progress-climb").textContent = Math.round(climb).toLocaleString("it-IT");
+  q("#progress-hours").textContent = (minutes/60).toFixed(1);
+  q("#progress-power").textContent = powerValues.length ? Math.round(powerValues.reduce((a,b)=>a+b,0)/powerValues.length) : "—";
+  const buckets = periodBuckets(items, progressPeriod);
+  drawBars("distance-chart", buckets, "km", "km");
+  drawBars("climb-chart", buckets, "climb", "m");
+  q("#distance-total").textContent = `${buckets.reduce((s,b)=>s+b.km,0).toFixed(1)} km`;
+  q("#climb-total").textContent = `${Math.round(buckets.reduce((s,b)=>s+b.climb,0)).toLocaleString("it-IT")} m`;
+}
+document.querySelectorAll("[data-progress-period]").forEach(button => button.addEventListener("click", () => {
+  progressPeriod = button.dataset.progressPeriod;
+  document.querySelectorAll("[data-progress-period]").forEach(b => b.classList.toggle("active", b === button));
+  render();
+}));
+
 function render() {
   // Lo storico precedente resta nel database, ma non entra nel diario/statistiche della preparazione.
   const trackedActivities = activities.filter((item) => item.date >= TRAINING_START_DATE);
@@ -67,6 +136,7 @@ function render() {
   q("#km").textContent = km.toFixed(1);
   q("#hours").textContent = (minutes / 60).toFixed(1);
   q("#climb").textContent = climb.toLocaleString("it-IT") + " m";
+  renderProgress(trackedActivities);
 
   const box = q("#activities");
   box.replaceChildren();

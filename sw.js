@@ -1,4 +1,4 @@
-const CACHE_NAME = "cycling-coach-supabase-v2";
+const CACHE_NAME = "cycling-coach-premium-v3";
 const FILES = [
   "./",
   "./index.html",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#142d27">
+  <meta name="theme-color" content="#101a20">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon.svg">
   <link rel="stylesheet" href="./style.css">
@@ -34,10 +34,11 @@
     <span id="account-email"></span>
     <button id="logout-button" class="secondary" type="button">Esci</button>
   </div>
-  <nav>
-    <button class="tab active" data-tab="home">Panoramica</button>
-    <button class="tab" data-tab="plan">Scheda allenamenti</button>
-    <button class="tab" data-tab="diary">Diario attività</button>
+  <nav aria-label="Navigazione principale">
+    <button class="tab active" data-tab="home"><span class="tab-icon">⌂</span>Panoramica</button>
+    <button class="tab" data-tab="plan"><span class="tab-icon">◈</span>Allenamenti</button>
+    <button class="tab" data-tab="diary"><span class="tab-icon">▤</span>Diario</button>
+    <button class="tab" data-tab="progress"><span class="tab-icon">↗</span>Progressi</button>
   </nav>
   <main>
     <section id="home" class="view active">
@@ -51,7 +52,7 @@
         <article>Ore<strong id="hours">0</strong></article>
         <article>Dislivello<strong id="climb">0 m</strong></article>
       </div>
-      <section class="panel"><h2>La settimana tipo</h2><p>Due sedute mirate sui rulli e un'uscita lunga nel weekend.</p><button class="primary" data-goto="plan">Apri la scheda allenamenti</button></section>
+      <section class="panel home-next"><h2>La settimana tipo</h2><p>Due sedute mirate sui rulli e un'uscita lunga nel weekend.</p><div class="action-row"><button class="primary" data-goto="plan">Apri gli allenamenti</button><button class="secondary" data-goto="progress">Vedi i progressi ↗</button></div></section>
     </section>
 
     <section id="plan" class="view">
@@ -64,6 +65,45 @@
         <article class="panel recovery"><small>OGNI 4ª SETTIMANA</small><h2>Settimana di scarico</h2><p>Riduci il volume complessivo di circa il 30–40%, mantieni pedalate facili e limita il lavoro intenso. Riprendi la progressione solo se recuperato.</p></article>
       </div>
       <section class="panel"><h2>Zone di potenza · FTP 267 W</h2><div class="zones"><div><b>Z1</b>0–147 W · recupero</div><div><b>Z2</b>148–200 W · endurance</div><div><b>Z3</b>201–240 W · tempo</div><div><b>Z4</b>241–280 W · soglia</div><div><b>Z5</b>281–320 W · VO₂max</div><div><b>Z6</b>321–400 W · anaerobico</div></div></section>
+    </section>
+
+    <section id="progress" class="view">
+      <div class="section-heading">
+        <div><small>ANALISI DELLA PREPARAZIONE</small><h2>I tuoi progressi</h2><p class="hint">Dati reali delle attività dal 1° dicembre 2026.</p></div>
+        <span class="live-pill"><i></i> DATI AGGIORNATI</span>
+      </div>
+      <div class="stats progress-stats">
+        <article><span>CHILOMETRI TOTALI</span><strong id="progress-km">0</strong><small>km percorsi</small></article>
+        <article><span>DISLIVELLO TOTALE</span><strong id="progress-climb">0</strong><small>metri D+</small></article>
+        <article><span>TEMPO IN SELLA</span><strong id="progress-hours">0</strong><small>ore totali</small></article>
+        <article><span>POTENZA MEDIA</span><strong id="progress-power">—</strong><small>W · attività con dato disponibile</small></article>
+      </div>
+      <section class="panel chart-panel">
+        <div class="chart-head"><div><small>VOLUME DI ALLENAMENTO</small><h2>Chilometri percorsi</h2></div>
+          <div class="period-switch"><button class="period-button active" data-progress-period="week">Settimane</button><button class="period-button" data-progress-period="month">Mesi</button></div>
+        </div>
+        <div id="distance-chart" class="bar-chart" aria-label="Grafico dei chilometri"></div>
+        <div class="chart-foot"><span>Ultimi periodi</span><strong id="distance-total">0 km</strong></div>
+      </section>
+      <section class="panel chart-panel">
+        <div class="chart-head"><div><small>PREPARAZIONE IN SALITA</small><h2>Dislivello accumulato</h2></div><span class="chart-unit">METRI D+</span></div>
+        <div id="climb-chart" class="bar-chart climb-chart" aria-label="Grafico del dislivello"></div>
+        <div class="chart-foot"><span>Totale nel periodo mostrato</span><strong id="climb-total">0 m</strong></div>
+      </section>
+      <div class="grid progress-bottom">
+        <section class="panel">
+          <small>RIFERIMENTO ATTUALE</small><h2>La tua condizione</h2>
+          <div class="ftp-feature"><div><strong>267</strong><span>W · FTP impostata</span></div><b>3,87 <small>W/kg</small></b></div>
+          <p class="hint">Valori di riferimento inseriti nel programma. Aggiorna la FTP quando effettui un nuovo test.</p>
+        </section>
+        <section class="panel goal-panel">
+          <small>OBIETTIVO 2027</small><h2>Maratona dles Dolomites</h2>
+          <div class="goal-time">SUB <strong>6:00</strong></div>
+          <p>138 km <span>·</span> 4.230 m D+</p>
+          <div class="goal-track"><span></span></div>
+          <small class="goal-caption">La costanza conta: controlla volume, salita e recupero nel tempo.</small>
+        </section>
+      </div>
     </section>
 
     <section id="diary" class="view">
