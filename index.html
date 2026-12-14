@@ -109,6 +109,33 @@
           <p class="hint" id="training-load-note">Il carico viene stimato solo quando sono disponibili durata e potenza media.</p>
         </section>
       </div>
+      <section class="panel adaptive-panel">
+        <div class="chart-head"><div><small>COACH ADATTIVO</small><h2>Come ti senti questa settimana?</h2></div><span class="live-pill"><i></i> REVISIONE SETTIMANALE</span></div>
+        <p class="hint">Compila il check-in una volta a settimana. Il coach incrocia le tue sensazioni con le attività registrate e propone una scheda prudente. Non modifica gli allenamenti senza la tua conferma.</p>
+        <form id="coach-checkin-form" class="coach-form">
+          <label>Energia / freschezza
+            <select name="freshness"><option value="1">1 · Molto scarso</option><option value="2">2 · Scarso</option><option value="3" selected>3 · Normale</option><option value="4">4 · Buono</option><option value="5">5 · Ottimo</option></select>
+          </label>
+          <label>Stanchezza percepita
+            <select name="fatigue"><option value="1">1 · Nessuna</option><option value="2">2 · Bassa</option><option value="3" selected>3 · Media</option><option value="4">4 · Alta</option><option value="5">5 · Molto alta</option></select>
+          </label>
+          <label>Qualità del sonno
+            <select name="sleep"><option value="1">1 · Molto scarsa</option><option value="2">2 · Scarsa</option><option value="3" selected>3 · Discreta</option><option value="4">4 · Buona</option><option value="5">5 · Ottima</option></select>
+          </label>
+          <label>Indolenzimento muscolare
+            <select name="soreness"><option value="1">1 · Nessuno</option><option value="2">2 · Lieve</option><option value="3" selected>3 · Moderato</option><option value="4">4 · Forte</option><option value="5">5 · Molto forte</option></select>
+          </label>
+          <label class="coach-check"><input name="pain" type="checkbox" value="yes"> Ho dolore insolito o sintomi di malessere</label>
+          <button id="coach-checkin-save" class="primary wide" type="submit">Salva check-in e aggiorna la proposta</button>
+          <p id="coach-checkin-message" class="hint wide" aria-live="polite"></p>
+        </form>
+        <div class="coach-result" aria-live="polite">
+          <div class="coach-result-head"><div><small>PROPOSTA PER QUESTA SETTIMANA</small><h3 id="coach-status">In attesa del check-in</h3></div><span id="coach-status-tag" class="coach-tag">DA VALUTARE</span></div>
+          <p id="coach-reason" class="hint">Salva il check-in per ricevere una proposta basata su recupero e attività recenti.</p>
+          <div id="coach-plan" class="coach-plan"><p class="hint">La proposta comparirà qui.</p></div>
+          <p id="coach-data-note" class="hint"></p>
+        </div>
+      </section>
       <div class="grid progress-bottom">
         <section class="panel ftp-panel">
           <small>RIFERIMENTO ATTUALE</small><h2>La tua condizione</h2>

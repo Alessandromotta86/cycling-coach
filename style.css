@@ -132,3 +132,22 @@ footer{text-align:center;color:#647a80;font-size:11px;padding:24px}
 .ftp-editor .ftp-check { display: flex; align-items: center; gap: 8px; }
 .ftp-editor button { min-height: 42px; border: 0; border-radius: 9px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
 .ftp-editor button:disabled { opacity: .6; }
+
+
+/* Coach adattivo: check-in soggettivo e proposta settimanale */
+.adaptive-panel{background:linear-gradient(145deg,#172b30,#121e24);border-color:#35514e}
+.coach-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.coach-form select{min-height:44px;background:#0d191e;border:1px solid #30454c;border-radius:10px;color:var(--text);padding:10px}
+.coach-check{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:10px;padding:10px 12px;border:1px solid #594d38;border-radius:10px;background:#2c291f}
+.coach-check input{width:18px;height:18px;accent-color:var(--lime)}
+.coach-result{margin-top:16px;padding:16px;border:1px solid #30464b;border-radius:14px;background:#101d22}
+.coach-result-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.coach-result-head h3{margin:5px 0;font:800 19px 'Manrope',sans-serif;color:#eef6f3}
+.coach-tag{font-size:9px;letter-spacing:.1em;font-weight:800;padding:7px 10px;border-radius:20px;background:#34434a;color:#c5d3d3;white-space:nowrap}
+.coach-tag.recovery,.coach-tag.easy{background:#49342d;color:#ffc1a8}.coach-tag.caution{background:#4a4328;color:#f4df9a}.coach-tag.maintain{background:#294234;color:var(--lime)}
+.coach-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.coach-session{padding:12px;border:1px solid #2a4147;border-radius:11px;background:#192a30}
+.coach-session strong{display:block;color:var(--lime);font-size:12px;margin-bottom:7px}
+.coach-session p{margin:0;color:#c2d0d0;font-size:12px;line-height:1.55}
+#coach-data-note{border-top:1px solid #293e44;padding-top:10px;margin-bottom:0}
+@media(max-width:680px){.coach-form,.coach-plan{grid-template-columns:1fr}.coach-check{grid-column:auto}.coach-result-head{align-items:flex-start;flex-direction:column}}

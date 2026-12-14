@@ -1,0 +1,26 @@
+CYCLING COACH – COACH ADATTIVO
+
+COSA AGGIUNGE
+- Check-in settimanale su energia, stanchezza, sonno, indolenzimento e presenza di dolore/sintomi.
+- Proposta settimanale prudente basata sul check-in e sulle attività registrate negli ultimi 7 giorni.
+- La proposta si aggiorna quando vengono caricate nuove attività e resta associata all'account Supabase.
+- Se vengono segnalati dolore o sintomi, il sistema evita di proporre lavori intensi.
+
+COME INSTALLARE
+1. Aprire il repository GitHub cycling-coach.
+2. Add file > Upload files.
+3. Estrarre questo ZIP e aprire la cartella cycling-coach-main.
+4. Caricare tutti i file e le cartelle contenuti nella cartella, senza caricare la cartella contenitore.
+5. Sovrascrivere i file omonimi nella root del repository.
+6. Commit direttamente su main.
+7. Attendere il completamento verde di Pages build and deployment.
+8. Aprire il sito su PC e aggiornare con CTRL+F5. Poi chiudere e riaprire l'app su iPhone.
+
+IMPORTANTE
+- Non modificare o ridistribuire la Edge Function Garmin.
+- Non modificare Secrets o chiavi Supabase.
+- Il check-in viene salvato nel profilo utente Supabase (user metadata); non richiede nuove tabelle o SQL.
+- Le attività già salvate non vengono cancellate o riscritte.
+- La proposta non modifica automaticamente la scheda o i workout Zwift: è un suggerimento da confermare.
+- La valutazione è una regola prudenziale basata su sensazioni, numero/durata delle attività e confronto delle ore tra due finestre di 7 giorni. Non è una valutazione medica né usa TSS/NP/HRV; la potenza media non equivale alla potenza normalizzata.
+- Se hai dolore insolito o sintomi, non allenarti intensamente; per sintomi persistenti o importanti chiedi una valutazione sanitaria.

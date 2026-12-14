@@ -6,6 +6,7 @@ const LOCAL_KEY = "cycling-coach-activities-v1";
 const TRAINING_START_DATE = "2026-12-01"; // Inizio monitoraggio preparazione Maratona 2027
 let currentFTP = 267;
 let ftpHistory = [];
+let coachCheckin = null;
 const RIDER_WEIGHT_KG = 69;
 const q = (selector) => document.querySelector(selector);
 const authPanel = q("#auth-panel");
@@ -243,6 +244,136 @@ q("#ftp-form")?.addEventListener("submit", async event => {
   }
 });
 
+function localDateOffset(daysAgo) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - daysAgo);
+  return d;
+}
+function dateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+function getAdaptiveMetrics() {
+  const today = new Date();
+  const todayKey = dateKey(today);
+  const startKey = dateKey(localDateOffset(6));
+  const previousStartKey = dateKey(localDateOffset(13));
+  const recent = activities.filter(x => x.date && x.date >= startKey && x.date <= todayKey);
+  const previous = activities.filter(x => x.date && x.date >= previousStartKey && x.date < startKey);
+  const sum = (list, key) => list.reduce((total, x) => total + (Number(x[key]) || 0), 0);
+  return {
+    recentCount: recent.length,
+    recentHours: sum(recent, "minutes") / 60,
+    recentKm: sum(recent, "km"),
+    recentClimb: sum(recent, "climb"),
+    previousCount: previous.length,
+    previousHours: sum(previous, "minutes") / 60,
+    powerCount: recent.filter(x => Number(x.power) > 0).length
+  };
+}
+function makeAdaptivePlan(checkin) {
+  const m = getAdaptiveMetrics();
+  const fresh = Number(checkin?.freshness || 3);
+  const fatigue = Number(checkin?.fatigue || 3);
+  const sleep = Number(checkin?.sleep || 3);
+  const soreness = Number(checkin?.soreness || 3);
+  let level = "maintain";
+  let title = "Settimana di continuità";
+  let reason = "Le sensazioni non indicano un bisogno evidente di scarico. Manteniamo il programma senza aumentare il carico in modo automatico.";
+  let sessions = [
+    ["Martedì · Zwift · 60′", "Sweet Spot 3×10′ a 90–94% FTP, solo se le gambe sono buone; recupero facile tra le ripetute."],
+    ["Giovedì · Zwift · 50–60′", "Endurance Z2 con 2×8′ a tempo controllato. Evita il VO₂max se non hai recuperato completamente."],
+    ["Weekend · 3–4 ore", "Uscita Z2 regolare, preferibilmente con salita gestita. Alimentazione 60–80 g carboidrati/ora secondo tolleranza."]
+  ];
+  const volumeJump = m.previousHours >= 2 && m.recentHours > m.previousHours * 1.35;
+  if (checkin?.pain) {
+    level = "recovery"; title = "Priorità a salute e recupero";
+    reason = "Hai segnalato dolore insolito o sintomi. Sospendi gli allenamenti intensi; se i sintomi persistono, peggiorano o sono importanti, chiedi una valutazione sanitaria.";
+    sessions = [
+      ["Allenamenti intensi", "Non eseguire Sweet Spot, soglia o VO₂max finché dolore o malessere non sono risolti."],
+      ["Attività leggera", "Riposo; solo movimento facile se ti senti bene e non aumenta i sintomi."],
+      ["Ripresa", "Riprendi gradualmente dopo il recupero, senza recuperare le sedute perse."]
+    ];
+  } else if (fresh <= 2 || fatigue >= 4 || sleep <= 2 || soreness >= 4 || volumeJump) {
+    level = "easy"; title = "Settimana alleggerita";
+    reason = volumeJump
+      ? `Nell'ultima settimana hai accumulato ${m.recentHours.toFixed(1)} ore contro ${m.previousHours.toFixed(1)} nella precedente. Per prudenza riduciamo intensità e volume.`
+      : "Le sensazioni segnalano recupero non ottimale. Riduciamo il carico per qualche giorno e rivalutiamo prima di riprendere il lavoro intenso.";
+    sessions = [
+      ["Martedì · 40–50′", "Pedalata facile in Z1–Z2, senza intervalli."],
+      ["Giovedì · 40–50′", "Endurance molto controllata in Z2; interrompi se la stanchezza aumenta."],
+      ["Weekend · 2–3 ore", "Uscita facile e accorciabile. Niente ripetute in salita o obiettivi di potenza."]
+    ];
+  } else if (m.recentCount < 2) {
+    level = "caution"; title = "Prima consolidiamo la regolarità";
+    reason = "Ci sono meno di due attività registrate negli ultimi sette giorni. I dati non bastano per proporre un aumento: manteniamo sedute semplici e registra anche gli allenamenti mancanti.";
+    sessions = [
+      ["Martedì · 45–60′", "Endurance Z2 regolare, senza forzare."],
+      ["Giovedì · 45–60′", "Sweet Spot leggero 2×8′ solo se ti senti recuperato; altrimenti Z2."],
+      ["Weekend · 2–3 ore", "Uscita Z2 facile, senza cercare un incremento di distanza o dislivello."]
+    ];
+  }
+  return { level, title, reason, sessions, metrics: m };
+}
+function renderAdaptiveCoach() {
+  const form = q("#coach-checkin-form");
+  if (form && coachCheckin) {
+    ["freshness", "fatigue", "sleep", "soreness"].forEach(name => {
+      const field = form.elements[name];
+      if (field && document.activeElement !== field) field.value = String(coachCheckin[name] || 3);
+    });
+    if (form.elements.pain) form.elements.pain.checked = Boolean(coachCheckin.pain);
+  }
+  const result = makeAdaptivePlan(coachCheckin || {});
+  const status = q("#coach-status");
+  if (!status) return;
+  status.textContent = coachCheckin ? result.title : "Check-in non ancora compilato";
+  const tag = q("#coach-status-tag");
+  const labels = { recovery: "RECUPERO", easy: "SCARICO", caution: "PRUDENZA", maintain: "MANTENIMENTO" };
+  tag.textContent = coachCheckin ? labels[result.level] : "DA VALUTARE";
+  tag.className = `coach-tag ${coachCheckin ? result.level : ""}`;
+  q("#coach-reason").textContent = coachCheckin ? result.reason : "Compila il check-in settimanale per attivare la proposta personalizzata.";
+  const plan = q("#coach-plan");
+  plan.replaceChildren();
+  if (!coachCheckin) {
+    const p = document.createElement("p"); p.className = "hint"; p.textContent = "La proposta comparirà qui dopo il check-in."; plan.append(p);
+  } else {
+    result.sessions.forEach(([heading, detail]) => {
+      const item = document.createElement("article"); item.className = "coach-session";
+      const h = document.createElement("strong"); h.textContent = heading;
+      const p = document.createElement("p"); p.textContent = detail;
+      item.append(h, p); plan.append(item);
+    });
+  }
+  const m = result.metrics;
+  q("#coach-data-note").textContent = `Dati ultimi 7 giorni: ${m.recentCount} attività · ${m.recentHours.toFixed(1)} ore · ${m.recentKm.toFixed(1)} km · ${m.recentClimb.toFixed(0)} m D+. Potenza disponibile in ${m.powerCount} attività. ${m.powerCount ? "La potenza media non equivale alla potenza normalizzata." : "Senza dati di potenza la valutazione del carico è meno precisa."}`;
+}
+q("#coach-checkin-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const next = {
+    date: new Date().toISOString().slice(0, 10),
+    freshness: Number(form.get("freshness")),
+    fatigue: Number(form.get("fatigue")),
+    sleep: Number(form.get("sleep")),
+    soreness: Number(form.get("soreness")),
+    pain: form.get("pain") === "yes"
+  };
+  const button = q("#coach-checkin-save");
+  const message = q("#coach-checkin-message");
+  button.disabled = true; message.textContent = "Salvataggio del check-in…";
+  try {
+    if (!db || !activeUserId) throw new Error("Accedi prima al tuo account.");
+    const { error } = await db.auth.updateUser({ data: { cycling_coach_checkin: next } });
+    if (error) throw error;
+    coachCheckin = next;
+    renderAdaptiveCoach();
+    message.textContent = "Check-in salvato. La proposta settimanale è aggiornata sul tuo account.";
+  } catch (error) {
+    message.textContent = `Non sono riuscito a salvare il check-in: ${error.message || error}`;
+  } finally { button.disabled = false; }
+});
+
 function renderProgress(items) {
   const km = items.reduce((sum,x)=>sum+(Number(x.km)||0),0);
   const climb = items.reduce((sum,x)=>sum+(Number(x.climb)||0),0);
@@ -301,6 +432,7 @@ function renderProgress(items) {
   q("#power-period-average").textContent = powerBucketValues.length
     ? `${Math.round(powerBucketValues.reduce((a,b)=>a+b,0)/powerBucketValues.length)} W`
     : "— W";
+  renderAdaptiveCoach();
 }
 document.querySelectorAll("[data-progress-period]").forEach(button => button.addEventListener("click", () => {
   progressPeriod = button.dataset.progressPeriod;
@@ -412,6 +544,7 @@ async function onSignedIn(session) {
   const metadata = session.user.user_metadata || {};
   currentFTP = Number(metadata.cycling_coach_ftp) || 267;
   ftpHistory = Array.isArray(metadata.cycling_coach_ftp_history) ? metadata.cycling_coach_ftp_history : [];
+  coachCheckin = metadata.cycling_coach_checkin && typeof metadata.cycling_coach_checkin === "object" ? metadata.cycling_coach_checkin : null;
   renderFTP();
   await migrateLocalActivities();
   await loadActivities();
