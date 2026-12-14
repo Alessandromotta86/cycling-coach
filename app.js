@@ -4,7 +4,8 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_6baqHcACoElrRniWkkqiQA_ge0tSfAW
 
 const LOCAL_KEY = "cycling-coach-activities-v1";
 const TRAINING_START_DATE = "2026-12-01"; // Inizio monitoraggio preparazione Maratona 2027
-const FTP_REFERENCE = 267;
+let currentFTP = 267;
+let ftpHistory = [];
 const RIDER_WEIGHT_KG = 69;
 const q = (selector) => document.querySelector(selector);
 const authPanel = q("#auth-panel");
@@ -110,6 +111,138 @@ function drawBars(targetId, buckets, key, unit) {
     item.append(value, track, label); target.append(item);
   });
 }
+
+function ftpZones(ftp) {
+  const ranges = [
+    ["Z1", 0, 0.55],
+    ["Z2", 0.55, 0.75],
+    ["Z3", 0.75, 0.90],
+    ["Z4", 0.90, 1.05],
+    ["Z5", 1.05, 1.20],
+    ["Z6", 1.20, 1.50]
+  ];
+  return ranges.map(([name, low, high], index) => {
+    const min = index === 0 ? 0 : Math.round(ftp * low) + 1;
+    const max = Math.round(ftp * high);
+    return `${name}: ${min}–${max} W`;
+  });
+}
+
+function renderTrainingFTP() {
+  const z = ftpZones(currentFTP);
+  const range = (low, high) => `${Math.round(currentFTP * low)}–${Math.round(currentFTP * high)} W`;
+  const setText = (selector, value) => { const el = q(selector); if (el) el.textContent = value; };
+  setText("#training-ftp", `${currentFTP} W`);
+  setText("#training-zones-ftp", currentFTP);
+  setText("#sweetspot-range", `${range(0.90, 0.94)} · 90–94% FTP`);
+  setText("#sweetspot-detail", range(0.90, 0.94));
+  setText("#vo2-range", `${range(1.07, 1.12)} · 107–112% FTP`);
+  setText("#vo2-detail", range(1.07, 1.12));
+  setText("#endurance-range", `${z[1].replace("Z2: ", "")} · ritmo controllato`);
+  const zoneContainer = q("#training-zones");
+  if (zoneContainer) {
+    const descriptions = ["recupero", "endurance", "tempo", "soglia", "VO₂max", "anaerobico"];
+    zoneContainer.replaceChildren();
+    z.forEach((zone, index) => {
+      const item = document.createElement("div");
+      const label = document.createElement("b");
+      label.textContent = `Z${index + 1}`;
+      item.append(label, document.createTextNode(zone.replace(/^Z\d: /, "") + ` · ${descriptions[index]}`));
+      zoneContainer.append(item);
+    });
+  }
+}
+function renderFTP() {
+  const ftpInput = q('#ftp-form [name="ftp"]');
+  if (ftpInput && !ftpInput.matches(":focus")) ftpInput.value = currentFTP;
+  const dateInput = q('#ftp-form [name="date"]');
+  if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0,10);
+  renderTrainingFTP();
+  q("#ftp-current").textContent = currentFTP;
+  q("#ftp-wkg").textContent = (currentFTP / RIDER_WEIGHT_KG).toFixed(2).replace(".", ",");
+  q("#ftp-description").textContent = `Calcolo basato su FTP ${currentFTP} W e peso ${RIDER_WEIGHT_KG} kg.`;
+  const zones = q("#ftp-zones");
+  if (zones) {
+    zones.replaceChildren();
+    ftpZones(currentFTP).forEach(label => {
+      const item = document.createElement("li");
+      item.textContent = label;
+      zones.append(item);
+    });
+  }
+  const history = q("#ftp-history");
+  if (history) {
+    history.replaceChildren();
+    if (!ftpHistory.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "Nessun test FTP registrato ancora.";
+      history.append(empty);
+    } else {
+      [...ftpHistory].sort((a,b) => b.date.localeCompare(a.date)).forEach(entry => {
+        const row = document.createElement("div");
+        row.className = "comparison-row";
+        const date = document.createElement("span");
+        date.textContent = new Date(`${entry.date}T12:00:00`).toLocaleDateString("it-IT");
+        const value = document.createElement("strong");
+        value.textContent = `${entry.ftp} W`;
+        row.append(date, value);
+        history.append(row);
+      });
+    }
+  }
+}
+async function saveFTPSettings(nextFTP, testDate, recordTest) {
+  if (!db || !activeUserId) throw new Error("Accedi prima al tuo account.");
+  const nextHistory = [...ftpHistory];
+  if (recordTest) {
+    nextHistory.push({ date: testDate, ftp: nextFTP });
+  }
+  const cleanHistory = nextHistory
+    .filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && Number.isFinite(Number(x.ftp)))
+    .slice(-100);
+  const { data, error } = await db.auth.updateUser({
+    data: { cycling_coach_ftp: nextFTP, cycling_coach_ftp_history: cleanHistory }
+  });
+  if (error) throw error;
+  currentFTP = nextFTP;
+  ftpHistory = cleanHistory;
+  if (data?.user?.user_metadata) {
+    currentFTP = Number(data.user.user_metadata.cycling_coach_ftp) || nextFTP;
+    ftpHistory = Array.isArray(data.user.user_metadata.cycling_coach_ftp_history)
+      ? data.user.user_metadata.cycling_coach_ftp_history : cleanHistory;
+  }
+  renderFTP();
+  renderProgress(activities.filter(item => item.date >= TRAINING_START_DATE));
+}
+q("#ftp-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const nextFTP = Math.round(Number(form.get("ftp")));
+  const testDate = String(form.get("date") || "");
+  const recordTest = q("#ftp-record-test").checked;
+  const message = q("#ftp-message");
+  if (!Number.isFinite(nextFTP) || nextFTP < 50 || nextFTP > 600) {
+    message.textContent = "Inserisci una FTP valida, tra 50 e 600 W.";
+    return;
+  }
+  if (recordTest && !testDate) {
+    message.textContent = "Inserisci la data del test FTP.";
+    return;
+  }
+  const button = q("#ftp-save");
+  button.disabled = true;
+  message.textContent = "Salvataggio in corso…";
+  try {
+    await saveFTPSettings(nextFTP, testDate || new Date().toISOString().slice(0,10), recordTest);
+    message.textContent = "FTP salvata correttamente sul tuo account.";
+  } catch (error) {
+    message.textContent = `Non sono riuscito a salvare la FTP: ${error.message || error}`;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 function renderProgress(items) {
   const km = items.reduce((sum,x)=>sum+(Number(x.km)||0),0);
   const climb = items.reduce((sum,x)=>sum+(Number(x.climb)||0),0);
@@ -119,8 +252,8 @@ function renderProgress(items) {
   q("#progress-climb").textContent = Math.round(climb).toLocaleString("it-IT");
   q("#progress-hours").textContent = (minutes/60).toFixed(1);
   q("#progress-power").textContent = powerValues.length ? Math.round(powerValues.reduce((a,b)=>a+b,0)/powerValues.length) : "—";
-  q("#ftp-current").textContent = FTP_REFERENCE;
-  q("#ftp-wkg").textContent = (FTP_REFERENCE / RIDER_WEIGHT_KG).toFixed(2).replace(".", ",");
+  q("#ftp-current").textContent = currentFTP;
+  q("#ftp-wkg").textContent = (currentFTP / RIDER_WEIGHT_KG).toFixed(2).replace(".", ",");
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const monday = new Date(today);
@@ -151,7 +284,7 @@ function renderProgress(items) {
   // Non equivale a TSS perché usa la potenza media, non la potenza normalizzata.
   const loadActivities = currentWeek.filter(x => Number(x.minutes) > 0 && Number(x.power) > 0);
   const estimatedLoad = loadActivities.reduce((s,x) => {
-    const intensity = Number(x.power) / FTP_REFERENCE;
+    const intensity = Number(x.power) / currentFTP;
     return s + (Number(x.minutes) / 60) * intensity * intensity * 100;
   }, 0);
   q("#training-load").textContent = loadActivities.length ? Math.round(estimatedLoad) : "—";
@@ -276,8 +409,13 @@ async function onSignedIn(session) {
   activeUserId = session.user.id;
   q("#account-email").textContent = session.user.email || "Account collegato";
   showApp(true);
+  const metadata = session.user.user_metadata || {};
+  currentFTP = Number(metadata.cycling_coach_ftp) || 267;
+  ftpHistory = Array.isArray(metadata.cycling_coach_ftp_history) ? metadata.cycling_coach_ftp_history : [];
+  renderFTP();
   await migrateLocalActivities();
   await loadActivities();
+  renderFTP();
   loadingUser = false;
 }
 

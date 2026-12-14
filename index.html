@@ -56,15 +56,15 @@
     </section>
 
     <section id="plan" class="view">
-      <div class="hero"><div><small>PROGRAMMA SETTIMANALE</small><h2>La tua scheda di allenamento</h2><p>Riferimento FTP: 267 W</p></div><div class="ftp"><b>3</b><small>sedute / settimana</small></div></div>
+      <div class="hero"><div><small>PROGRAMMA SETTIMANALE</small><h2>La tua scheda di allenamento</h2><p>Riferimento FTP: <strong id="training-ftp">267 W</strong></p></div><div class="ftp"><b>3</b><small>sedute / settimana</small></div></div>
       <div class="notice"><b>Nota:</b> riscaldati prima degli intervalli, rispetta il recupero e riduci il carico se sei affaticato. Ogni quarta settimana è prevista una settimana di scarico.</div>
       <div class="grid">
-        <article class="panel"><small>MARTEDÌ · ZWIFT</small><h2>Sweet Spot 3×10′</h2><b class="green">240–251 W · 90–94% FTP</b><ul><li>Riscaldamento progressivo 10′</li><li>3×10′ a 240–251 W</li><li>5′ facili tra le ripetute</li><li>Defaticamento 10′</li></ul><p><b>Durata indicativa: 60′</b></p><a class="download" href="./workouts/sweet-spot-3x10.zwo" download>Scarica workout .ZWO</a></article>
-        <article class="panel"><small>GIOVEDÌ · ZWIFT</small><h2>VO₂max 4×4′</h2><b class="green">285–300 W · 107–112% FTP</b><ul><li>Riscaldamento progressivo 15′</li><li>4×4′ a 285–300 W</li><li>4′ facili tra le ripetute</li><li>Defaticamento 10′</li></ul><p><b>Durata indicativa: 60′</b></p><p class="hint">Alterna questa seduta con lavori di soglia o endurance: non serve fare VO₂max ogni settimana.</p></article>
-        <article class="panel"><small>WEEKEND · STRADA</small><h2>Uscita lunga in Z2</h2><b class="green">148–200 W · ritmo controllato</b><ul><li>4–5 ore di pedalata</li><li>Salite a ritmo regolare</li><li>Tratti Z3 solo se previsti e ben recuperato</li><li>Prova alimentazione e idratazione gara</li></ul><p><b>Volume iniziale: circa 150–200 km/settimana</b></p></article>
+        <article class="panel"><small>MARTEDÌ · ZWIFT</small><h2>Sweet Spot 3×10′</h2><b class="green" id="sweetspot-range">240–251 W · 90–94% FTP</b><ul><li>Riscaldamento progressivo 10′</li><li>3×10′ a <span id="sweetspot-detail">240–251 W</span></li><li>5′ facili tra le ripetute</li><li>Defaticamento 10′</li></ul><p><b>Durata indicativa: 60′</b></p><a class="download" href="./workouts/sweet-spot-3x10.zwo" download>Scarica workout .ZWO</a></article>
+        <article class="panel"><small>GIOVEDÌ · ZWIFT</small><h2>VO₂max 4×4′</h2><b class="green" id="vo2-range">285–300 W · 107–112% FTP</b><ul><li>Riscaldamento progressivo 15′</li><li>4×4′ a <span id="vo2-detail">285–300 W</span></li><li>4′ facili tra le ripetute</li><li>Defaticamento 10′</li></ul><p><b>Durata indicativa: 60′</b></p><p class="hint">Alterna questa seduta con lavori di soglia o endurance: non serve fare VO₂max ogni settimana.</p></article>
+        <article class="panel"><small>WEEKEND · STRADA</small><h2>Uscita lunga in Z2</h2><b class="green" id="endurance-range">148–200 W · ritmo controllato</b><ul><li>4–5 ore di pedalata</li><li>Salite a ritmo regolare</li><li>Tratti Z3 solo se previsti e ben recuperato</li><li>Prova alimentazione e idratazione gara</li></ul><p><b>Volume iniziale: circa 150–200 km/settimana</b></p></article>
         <article class="panel recovery"><small>OGNI 4ª SETTIMANA</small><h2>Settimana di scarico</h2><p>Riduci il volume complessivo di circa il 30–40%, mantieni pedalate facili e limita il lavoro intenso. Riprendi la progressione solo se recuperato.</p></article>
       </div>
-      <section class="panel"><h2>Zone di potenza · FTP 267 W</h2><div class="zones"><div><b>Z1</b>0–147 W · recupero</div><div><b>Z2</b>148–200 W · endurance</div><div><b>Z3</b>201–240 W · tempo</div><div><b>Z4</b>241–280 W · soglia</div><div><b>Z5</b>281–320 W · VO₂max</div><div><b>Z6</b>321–400 W · anaerobico</div></div></section>
+      <section class="panel"><h2>Zone di potenza · FTP <span id="training-zones-ftp">267</span> W</h2><div class="zones" id="training-zones"><div><b>Z1</b>0–147 W · recupero</div><div><b>Z2</b>148–200 W · endurance</div><div><b>Z3</b>201–240 W · tempo</div><div><b>Z4</b>241–280 W · soglia</div><div><b>Z5</b>281–320 W · VO₂max</div><div><b>Z6</b>321–400 W · anaerobico</div></div></section>
     </section>
 
     <section id="progress" class="view">
@@ -110,10 +110,24 @@
         </section>
       </div>
       <div class="grid progress-bottom">
-        <section class="panel">
+        <section class="panel ftp-panel">
           <small>RIFERIMENTO ATTUALE</small><h2>La tua condizione</h2>
-          <div class="ftp-feature"><div><strong id="ftp-current">267</strong><span>W · FTP di riferimento</span></div><b><span id="ftp-wkg">3,87</span> <small>W/kg</small></b></div>
-          <p class="hint">Calcolo basato su FTP 267 W e peso 69 kg. La cronologia FTP non è ancora registrata: non mostriamo variazioni inventate.</p>
+          <div class="ftp-feature"><div><strong id="ftp-current">267</strong><span>W · FTP attuale</span></div><b><span id="ftp-wkg">3,87</span> <small>W/kg</small></b></div>
+          <p class="hint" id="ftp-description">Calcolo basato su FTP 267 W e peso 69 kg.</p>
+          <h3>Le tue zone di potenza</h3>
+          <ul id="ftp-zones" class="ftp-zones"></ul>
+          <details class="ftp-editor">
+            <summary>Modifica FTP / registra un test</summary>
+            <form id="ftp-form">
+              <label>Nuova FTP (watt)<input name="ftp" type="number" min="50" max="600" step="1" value="267" required></label>
+              <label class="ftp-check"><input id="ftp-record-test" type="checkbox" checked> Registra questo valore nello storico test</label>
+              <label>Data del test<input name="date" type="date" required></label>
+              <button id="ftp-save" type="submit">Salva FTP</button>
+              <p id="ftp-message" class="hint" aria-live="polite"></p>
+            </form>
+          </details>
+          <h3>Storico test FTP</h3>
+          <div id="ftp-history"><p class="hint">Nessun test FTP registrato ancora.</p></div>
         </section>
         <section class="panel goal-panel">
           <small>OBIETTIVO 2027</small><h2>Maratona dles Dolomites</h2>

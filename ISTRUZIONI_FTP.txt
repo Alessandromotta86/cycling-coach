@@ -1,0 +1,22 @@
+AGGIORNAMENTO FTP - CYCLING COACH
+
+COSA CAMBIA
+- Nella schermata Progressi trovi FTP modificabile e storico dei test.
+- La FTP e lo storico vengono salvati nel profilo del tuo account Supabase (user metadata), quindi si ritrovano anche su PC e iPhone dopo l'accesso con lo stesso account.
+- Le zone Z1-Z6 e i riferimenti in Scheda allenamenti si aggiornano in base alla FTP.
+- I workout Zwift .ZWO restano basati su percentuali FTP, quindi Zwift li adatta alla FTP impostata nel proprio profilo.
+
+COME INSTALLARE
+1. Apri il repository GitHub cycling-coach.
+2. Add file > Upload files.
+3. Apri questa cartella cycling-coach-main e seleziona TUTTI i file e le cartelle al suo interno, non la cartella contenitore.
+4. Trascinali su GitHub e sovrascrivi i file omonimi.
+5. Commit direttamente su main.
+6. Attendi che Actions mostri il completamento verde.
+7. Apri il sito sul PC e aggiorna; poi apri Safari sull'iPhone, visita il sito una volta e riapri l'icona della PWA.
+
+IMPORTANTE
+- Non modificare Supabase Edge Functions, Secrets o policy.
+- Non cancellare dati Safari/localStorage.
+- Le attività Garmin e Zwift non vengono eliminate o riscritte.
+- Il valore FTP iniziale resta 267 W finché non viene modificato dall'app.

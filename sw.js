@@ -1,4 +1,4 @@
-const CACHE_NAME = "cycling-coach-premium-v3";
+const CACHE_NAME = "cycling-coach-ftp-settings-v4";
 const FILES = [
   "./",
   "./index.html",

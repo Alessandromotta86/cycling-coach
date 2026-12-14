@@ -119,3 +119,16 @@ footer{text-align:center;color:#647a80;font-size:11px;padding:24px}
 .load-value{display:flex;align-items:baseline;gap:8px;margin:17px 0 8px}
 .load-value strong{font:800 38px 'Manrope',sans-serif;color:var(--cyan)}
 .load-value span{font-size:11px;color:#9eb0b3}
+
+/* Gestione FTP e zone di potenza */
+.ftp-panel h3 { margin: 18px 0 8px; font-size: 1rem; }
+.ftp-zones { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.ftp-zones li { padding: 9px 11px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.10)); font-weight: 650; font-size: .9rem; }
+.ftp-editor { margin: 14px 0; padding: 12px; border: 1px solid var(--border, rgba(127,127,127,.25)); border-radius: 12px; }
+.ftp-editor summary { cursor: pointer; font-weight: 700; }
+.ftp-editor form { display: grid; gap: 10px; margin-top: 12px; }
+.ftp-editor label { display: grid; gap: 5px; font-size: .9rem; }
+.ftp-editor input[type="number"], .ftp-editor input[type="date"] { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--border, #888); border-radius: 8px; background: var(--panel, transparent); color: inherit; }
+.ftp-editor .ftp-check { display: flex; align-items: center; gap: 8px; }
+.ftp-editor button { min-height: 42px; border: 0; border-radius: 9px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+.ftp-editor button:disabled { opacity: .6; }
