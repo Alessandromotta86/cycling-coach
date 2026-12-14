@@ -4,6 +4,8 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_6baqHcACoElrRniWkkqiQA_ge0tSfAW
 
 const LOCAL_KEY = "cycling-coach-activities-v1";
 const TRAINING_START_DATE = "2026-12-01"; // Inizio monitoraggio preparazione Maratona 2027
+const FTP_REFERENCE = 267;
+const RIDER_WEIGHT_KG = 69;
 const q = (selector) => document.querySelector(selector);
 const authPanel = q("#auth-panel");
 const appShell = q("#app-shell");
@@ -67,20 +69,25 @@ function periodBuckets(items, period) {
       const start = new Date(monday);
       start.setDate(start.getDate() - i * 7);
       const end = new Date(start); end.setDate(end.getDate() + 7);
-      buckets.push({ key: start.toISOString().slice(0,10), label: `${String(start.getDate()).padStart(2,"0")}/${String(start.getMonth()+1).padStart(2,"0")}`, start, end, km:0, climb:0 });
+      buckets.push({ key: start.toISOString().slice(0,10), label: `${String(start.getDate()).padStart(2,"0")}/${String(start.getMonth()+1).padStart(2,"0")}`, start, end, km:0, climb:0, powerSum:0, powerCount:0 });
     }
   } else {
     for (let i = 5; i >= 0; i--) {
       const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
-      buckets.push({ key: `${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,"0")}`, label: start.toLocaleDateString("it-IT",{month:"short"}), start, end, km:0, climb:0 });
+      buckets.push({ key: `${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,"0")}`, label: start.toLocaleDateString("it-IT",{month:"short"}), start, end, km:0, climb:0, powerSum:0, powerCount:0 });
     }
   }
   items.forEach(item => {
     if (!item.date) return;
     const d = new Date(`${item.date}T12:00:00`);
     const b = buckets.find(x => d >= x.start && d < x.end);
-    if (b) { b.km += Number(item.km)||0; b.climb += Number(item.climb)||0; }
+    if (b) {
+      b.km += Number(item.km)||0;
+      b.climb += Number(item.climb)||0;
+      const p = Number(item.power)||0;
+      if (p > 0) { b.powerSum += p; b.powerCount += 1; }
+    }
   });
   return buckets;
 }
@@ -88,15 +95,16 @@ function drawBars(targetId, buckets, key, unit) {
   const target = q(`#${targetId}`);
   if (!target) return;
   target.replaceChildren();
-  const max = Math.max(1, ...buckets.map(b => b[key]));
+  const max = Math.max(1, ...buckets.map(b => key === "power" ? (b.powerCount ? b.powerSum / b.powerCount : 0) : b[key]));
   buckets.forEach(bucket => {
     const item = document.createElement("div"); item.className = "bar-item";
     const value = document.createElement("span"); value.className = "bar-value";
-    value.textContent = bucket[key] > 0 ? (key === "km" ? bucket[key].toFixed(0) : Math.round(bucket[key])) : "·";
+    const chartValue = key === "power" ? (bucket.powerCount ? bucket.powerSum / bucket.powerCount : 0) : bucket[key];
+    value.textContent = chartValue > 0 ? (key === "km" ? chartValue.toFixed(0) : Math.round(chartValue)) : "·";
     const track = document.createElement("div"); track.className = "bar-track";
     const fill = document.createElement("div"); fill.className = "bar-fill";
-    fill.style.height = `${bucket[key] > 0 ? Math.max(5, bucket[key] / max * 100) : 0}%`;
-    fill.title = `${bucket.label}: ${key === "km" ? bucket[key].toFixed(1) + " km" : Math.round(bucket[key]) + " m"}`;
+    fill.style.height = `${chartValue > 0 ? Math.max(5, chartValue / max * 100) : 0}%`;
+    fill.title = `${bucket.label}: ${key === "km" ? chartValue.toFixed(1) + " km" : key === "power" ? Math.round(chartValue) + " W" : Math.round(chartValue) + " m"}`;
     track.append(fill);
     const label = document.createElement("span"); label.className = "bar-label"; label.textContent = bucket.label;
     item.append(value, track, label); target.append(item);
@@ -111,11 +119,55 @@ function renderProgress(items) {
   q("#progress-climb").textContent = Math.round(climb).toLocaleString("it-IT");
   q("#progress-hours").textContent = (minutes/60).toFixed(1);
   q("#progress-power").textContent = powerValues.length ? Math.round(powerValues.reduce((a,b)=>a+b,0)/powerValues.length) : "—";
+  q("#ftp-current").textContent = FTP_REFERENCE;
+  q("#ftp-wkg").textContent = (FTP_REFERENCE / RIDER_WEIGHT_KG).toFixed(2).replace(".", ",");
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const monday = new Date(today);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const previousMonday = new Date(monday); previousMonday.setDate(previousMonday.getDate() - 7);
+  const nextMonday = new Date(monday); nextMonday.setDate(nextMonday.getDate() + 7);
+  const inRange = (item, start, end) => {
+    if (!item.date) return false;
+    const d = new Date(`${item.date}T12:00:00`);
+    return d >= start && d < end;
+  };
+  const currentWeek = items.filter(x => inRange(x, monday, nextMonday));
+  const previousWeek = items.filter(x => inRange(x, previousMonday, monday));
+  const sumKm = list => list.reduce((s,x)=>s+(Number(x.km)||0),0);
+  const currentKm = sumKm(currentWeek), previousKm = sumKm(previousWeek);
+  q("#week-current-km").textContent = `${currentKm.toFixed(1)} km`;
+  q("#week-previous-km").textContent = `${previousKm.toFixed(1)} km`;
+  const delta = q("#week-delta");
+  if (previousKm > 0) {
+    const pct = ((currentKm - previousKm) / previousKm) * 100;
+    delta.textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(0)}% rispetto alla settimana precedente`;
+    delta.className = "comparison-delta " + (pct > 0 ? "positive" : pct < 0 ? "negative" : "");
+  } else {
+    delta.textContent = currentKm > 0 ? "Prima settimana di confronto: storico precedente non disponibile." : "Registra altre uscite per attivare il confronto.";
+    delta.className = "comparison-delta";
+  }
+  // Stima semplificata: durata in ore × (potenza media / FTP)^2 × 100.
+  // Non equivale a TSS perché usa la potenza media, non la potenza normalizzata.
+  const loadActivities = currentWeek.filter(x => Number(x.minutes) > 0 && Number(x.power) > 0);
+  const estimatedLoad = loadActivities.reduce((s,x) => {
+    const intensity = Number(x.power) / FTP_REFERENCE;
+    return s + (Number(x.minutes) / 60) * intensity * intensity * 100;
+  }, 0);
+  q("#training-load").textContent = loadActivities.length ? Math.round(estimatedLoad) : "—";
+  q("#training-load-note").textContent = loadActivities.length
+    ? "Stima semplificata da durata e potenza media; non è TSS e può sottostimare o sovrastimare il carico reale."
+    : "Per stimarlo servono attività con durata e potenza media disponibili.";
   const buckets = periodBuckets(items, progressPeriod);
   drawBars("distance-chart", buckets, "km", "km");
   drawBars("climb-chart", buckets, "climb", "m");
   q("#distance-total").textContent = `${buckets.reduce((s,b)=>s+b.km,0).toFixed(1)} km`;
   q("#climb-total").textContent = `${Math.round(buckets.reduce((s,b)=>s+b.climb,0)).toLocaleString("it-IT")} m`;
+  drawBars("power-chart", buckets, "power", "W");
+  const powerBucketValues = buckets.filter(b => b.powerCount > 0).map(b => b.powerSum / b.powerCount);
+  q("#power-period-average").textContent = powerBucketValues.length
+    ? `${Math.round(powerBucketValues.reduce((a,b)=>a+b,0)/powerBucketValues.length)} W`
+    : "— W";
 }
 document.querySelectorAll("[data-progress-period]").forEach(button => button.addEventListener("click", () => {
   progressPeriod = button.dataset.progressPeriod;

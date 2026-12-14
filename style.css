@@ -108,3 +108,14 @@ footer{text-align:center;color:#647a80;font-size:11px;padding:24px}
  .bar-label{font-size:9px}.bar-value{font-size:8px}
  .progress-stats article{padding:13px}.progress-stats strong{font-size:23px}
 }
+
+/* Progressi avanzati */
+.power-chart .bar-fill{background:linear-gradient(180deg,#8de7df,#3a9d9a)}
+.comparison-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #2a3d45;color:#9eb0b3;font-size:12px}
+.comparison-row strong{color:#eef6f3;font:800 16px 'Manrope',sans-serif}
+.comparison-delta{margin-top:13px;color:#91a5aa;font-size:12px;line-height:1.5}
+.comparison-delta.positive{color:var(--lime)}.comparison-delta.negative{color:#ffad9f}
+.load-panel{background:linear-gradient(145deg,#1b3032,#17262c)}
+.load-value{display:flex;align-items:baseline;gap:8px;margin:17px 0 8px}
+.load-value strong{font:800 38px 'Manrope',sans-serif;color:var(--cyan)}
+.load-value span{font-size:11px;color:#9eb0b3}

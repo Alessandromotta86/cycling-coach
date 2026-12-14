@@ -90,11 +90,30 @@
         <div id="climb-chart" class="bar-chart climb-chart" aria-label="Grafico del dislivello"></div>
         <div class="chart-foot"><span>Totale nel periodo mostrato</span><strong id="climb-total">0 m</strong></div>
       </section>
+      <section class="panel chart-panel">
+        <div class="chart-head"><div><small>INTENSITÀ DELLE USCITE</small><h2>Potenza media registrata</h2></div><span class="chart-unit">WATT</span></div>
+        <div id="power-chart" class="bar-chart power-chart" aria-label="Grafico della potenza media"></div>
+        <div class="chart-foot"><span>Media delle attività con potenza disponibile</span><strong id="power-period-average">— W</strong></div>
+        <p class="hint">Questo grafico mostra la potenza media delle attività, non una curva FTP. Per tracciare l'evoluzione FTP serviranno i risultati dei test nel tempo.</p>
+      </section>
+      <div class="grid progress-bottom">
+        <section class="panel">
+          <small>CONFRONTO SETTIMANALE</small><h2>Volume recente</h2>
+          <div class="comparison-row"><span>Questa settimana</span><strong id="week-current-km">0 km</strong></div>
+          <div class="comparison-row"><span>Settimana precedente</span><strong id="week-previous-km">0 km</strong></div>
+          <div class="comparison-delta" id="week-delta">Ancora nessun confronto disponibile</div>
+        </section>
+        <section class="panel load-panel">
+          <small>CARICO DI ALLENAMENTO</small><h2>Ultimi 7 giorni</h2>
+          <div class="load-value"><strong id="training-load">—</strong><span>punti indicativi</span></div>
+          <p class="hint" id="training-load-note">Il carico viene stimato solo quando sono disponibili durata e potenza media.</p>
+        </section>
+      </div>
       <div class="grid progress-bottom">
         <section class="panel">
           <small>RIFERIMENTO ATTUALE</small><h2>La tua condizione</h2>
-          <div class="ftp-feature"><div><strong>267</strong><span>W · FTP impostata</span></div><b>3,87 <small>W/kg</small></b></div>
-          <p class="hint">Valori di riferimento inseriti nel programma. Aggiorna la FTP quando effettui un nuovo test.</p>
+          <div class="ftp-feature"><div><strong id="ftp-current">267</strong><span>W · FTP di riferimento</span></div><b><span id="ftp-wkg">3,87</span> <small>W/kg</small></b></div>
+          <p class="hint">Calcolo basato su FTP 267 W e peso 69 kg. La cronologia FTP non è ancora registrata: non mostriamo variazioni inventate.</p>
         </section>
         <section class="panel goal-panel">
           <small>OBIETTIVO 2027</small><h2>Maratona dles Dolomites</h2>
